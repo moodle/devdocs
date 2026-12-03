@@ -34,6 +34,22 @@
           },
           "401": {
             "description": "Missing or invalid token."
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "links": {}
           }
         },
         "summary": "List of plugins maintained by the currently authenticated user.",
@@ -63,6 +79,22 @@
           },
           "401": {
             "description": "Missing or invalid token."
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "links": {}
           }
         },
         "summary": "List of purchased plugins by the currently authenticated user.",
