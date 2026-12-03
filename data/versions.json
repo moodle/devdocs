@@ -58,7 +58,12 @@
                 {
                     "name": "5.3.2",
                     "releaseDate": "7 December 2026",
-                    "version": 2026100502,
+                    "version": 2026100502
+                },
+                {
+                    "name": "5.3.3",
+                    "releaseDate": "8 February 2027",
+                    "version": 2026100503,
                     "releaseNoteUrl": false
                 }
             ]
@@ -106,7 +111,12 @@
                 {
                     "name": "5.2.6",
                     "releaseDate": "7 December 2026",
-                    "version": 2026042006,
+                    "version": 2026042006
+                },
+                {
+                    "name": "5.2.7",
+                    "releaseDate": "8 February 2027",
+                    "version": 2026042007,
                     "releaseNoteUrl": false
                 }
             ]
@@ -175,7 +185,12 @@
                 {
                     "name": "5.1.10",
                     "releaseDate": "7 December 2026",
-                    "version": 2025100610,
+                    "version": 2025100610
+                },
+                {
+                    "name": "5.1.11",
+                    "releaseDate": "8 February 2027",
+                    "version": 2025100611,
                     "releaseNoteUrl": false
                 }
             ]
@@ -374,7 +389,12 @@
                 {
                     "name": "4.5.17",
                     "releaseDate": "7 December 2026",
-                    "version": 2024100717,
+                    "version": 2024100717
+                },
+                {
+                    "name": "4.5.18",
+                    "releaseDate": "8 February 2027",
+                    "version": 2024100718,
                     "releaseNoteUrl": false
                 }
             ]
