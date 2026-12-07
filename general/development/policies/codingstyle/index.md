@@ -1318,9 +1318,9 @@ Put a space before and after the control statement in brackets, and separate the
 
 Indent with four spaces.
 
-:::note[Do not use `elseif`]
+:::note[Do not use `else if`]
 
-Always use the `else if` variant
+Always use the `elseif` variant
 
 :::
 
@@ -1331,7 +1331,7 @@ Always use braces (even if the block is one line and PHP doesn't require it). Th
 ```php
 if ($x == $y) {
     $a = $b;
-} else if ($x == $z) {
+} elseif ($x == $z) {
     $a = $c;
 } else {
     $a = $d;
