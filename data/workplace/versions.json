@@ -21,6 +21,12 @@
                     "releaseDate": "16 November 2026",
                     "version": 2026111600,
                     "releaseNoteUrl": "https://docs.moodle.org/503/en/Moodle_Workplace_rolling_release_notes#5.3.1_rolling"
+                },
+                {
+                    "name": "5.3.2",
+                    "releaseDate": "8 December 2026",
+                    "version": 2026120800,
+                    "releaseNoteUrl": "https://docs.moodle.org/503/en/Moodle_Workplace_rolling_release_notes#5.3.2_rolling"
                 }
             ]
         },
@@ -44,6 +50,12 @@
                     "releaseDate": "16 November 2026",
                     "version": 2026111010,
                     "releaseNoteUrl": "https://docs.moodle.org/503/en/Moodle_Workplace_release_notes#5.3.1"
+                },
+                {
+                    "name": "5.3.2",
+                    "releaseDate": "8 December 2026",
+                    "version": 2026111020,
+                    "releaseNoteUrl": "https://docs.moodle.org/503/en/Moodle_Workplace_release_notes#5.3.2"
                 }
             ]
         },
@@ -92,6 +104,12 @@
                     "releaseDate": "16 November 2026",
                     "version": 2026100610,
                     "releaseNoteUrl": "https://docs.moodle.org/502/en/Moodle_Workplace_rolling_release_notes#5.2.5_rolling"
+                },
+                {
+                    "name": "5.2.6",
+                    "releaseDate": "8 December 2026",
+                    "version": 2026100620,
+                    "releaseNoteUrl": "https://docs.moodle.org/502/en/Moodle_Workplace_rolling_release_notes#5.2.6_rolling"
                 }
             ]
         },
@@ -140,6 +158,12 @@
                     "releaseDate": "16 November 2026",
                     "version": 2026051250,
                     "releaseNoteUrl": "https://docs.moodle.org/502/en/Moodle_Workplace_release_notes#5.2.5"
+                },
+                {
+                    "name": "5.2.6",
+                    "releaseDate": "8 December 2026",
+                    "version": 2026051260,
+                    "releaseNoteUrl": "https://docs.moodle.org/502/en/Moodle_Workplace_release_notes#5.2.6"
                 }
             ]
         },
@@ -254,6 +278,12 @@
                     "releaseDate": "16 November 2026",
                     "version": 2025110490,
                     "releaseNoteUrl": "https://docs.moodle.org/501/en/Moodle_Workplace_release_notes#5.1.9"
+                },
+                {
+                    "name": "5.1.10",
+                    "releaseDate": "8 December 2026",
+                    "version": 2025110500,
+                    "releaseNoteUrl": "https://docs.moodle.org/501/en/Moodle_Workplace_release_notes#5.1.10"
                 }
             ]
         },
@@ -542,6 +572,12 @@
                     "releaseDate": "16 November 2026",
                     "version": 2024110652,
                     "releaseNoteUrl": "https://docs.moodle.org/405/en/Moodle_Workplace_release_notes#4.5.16"
+                },
+                {
+                    "name": "4.5.17",
+                    "releaseDate": "8 December 2026",
+                    "version": 2024110662,
+                    "releaseNoteUrl": "https://docs.moodle.org/405/en/Moodle_Workplace_release_notes#4.5.17"
                 }
             ]
         },
