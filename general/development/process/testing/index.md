@@ -19,7 +19,7 @@ Code is tested as part of reviewing at some key parts of the [Moodle development
 
 - `Development`. The developer of some code should test their own work on a wide variety of environments for correctness and performance
 - `Peer review`. Developers often test each others work early in the development process
-- `Integration review`. The integration team tests code weekly while they are evaluating suitability for integration into Moodle.
+- `Merge review`. Merge reviewers and integrators check code while they are evaluating suitability for integration into Moodle.
 
 :::info[More info]
 

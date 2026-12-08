@@ -247,7 +247,7 @@ See also the following for further guidance:
 
 ### Testing instructions and automated tests {/* #testing-instructions-and-automated-tests */}
 
-It is the developer's responsibility to test code before integration. As well as verifying that the proposed change works, good tests can and should help the peer reviewer, integration reviewer, and anyone looking at this code in future to understand how it is supposed to work. They also help verify that everything that might be affected by this change was considered.
+It is the developer's responsibility to test code before integration. As well as verifying that the proposed change works, good tests can and should help the peer reviewer, merge reviewer, and anyone looking at this code in future to understand how it is supposed to work. They also help verify that everything that might be affected by this change was considered.
 
 For manual testing check that:
 
@@ -354,7 +354,7 @@ Your code looks almost ready for integration into Moodle. There are just some li
 ```
 
 ```
-I have reviewed your patch, it addresses the problem and complies with Moodle standards. I'm pushing this issue for integration. Following Moodle [Process|https://moodledev.io/general/development/process] it will go through integration review and testing before being included in the product. There might be additional questions from an integrator and/or a tester at those stages. It would be appreciated if you read tracker emails and can reply to questions if needed. If everything goes well during the next two stages your issue will be included in the next weekly release and your count on https://moodle.org/dev/contributions.php page will increase.
+I have reviewed your patch, it addresses the problem and complies with Moodle standards. I'm submitting this issue for merge review. Following Moodle [Process|https://moodledev.io/general/development/process] it will go through merge review and testing before being included in the product. There might be additional questions from a merge reviewer and/or a tester at those stages. It would be appreciated if you read tracker emails and can reply to questions if needed. If everything goes well during the next two stages your issue will be included in the next weekly release and your count on https://moodle.org/dev/contributions.php page will increase.
 Thanks again for your contribution.
 ```
 
