@@ -35,7 +35,7 @@ For more information on the installation process see our [installation documenta
 
 ```
 nvm install
-npm i -g yarn
+corepack enable
 yarn
 yarn start
 ```
