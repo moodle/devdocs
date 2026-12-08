@@ -21,7 +21,7 @@ We use a workflow that ensures that new code receives multiple reviews by differ
 - The [triaging](#issue-triage) is done by the Component leads.
 - Anybody can participate in the issue [development](./index.md), by creating a patch for [a bug](#fixing-a-bug), [an improvement](#new-feature-development) or [a security issue](#security-issues).
 - Anybody can also [peer review](./process/peer-review/index.md) code developed by other developers.
-- There is a dedicated team in Moodle HQ in charge of the [integration review](./process/integration/index.md), to ensure consistent quality across the codebase.
+- Merge reviewers and integrators carry out the [merge review](./process/integration/index.md), to ensure consistent quality across the codebase.
 - Every time an issue is integrated, the [testing](./process/testing/index.md) instructions are run by a dedicated team of testers.
 
 ## Roles {/* #roles */}
@@ -46,14 +46,13 @@ CiBoT is not a person but a bot who monitors the tracker and performs the [Autom
 
 [Component leads](https://moodle.atlassian.net/projects/MDL?selectedItem=com.atlassian.jira.jira-projects-plugin:components-page) are developers with some responsibility for particular components (plugins or modules) in Moodle. They have authority to decide that a particular fix is suitable and complete enough to be considered for integration in Moodle core and should be called upon to complete peer reviews for code in their components. Note that, apart from that, every component also has some [HQ Component leads](https://docs.moodle.org/dev/Component_Leads) that will specifically work on associated issues, triaging, monitoring, reviewing, fixing them.
 
-### Component leads reviewers {/* #component-leads-reviewers */}
+### Merge reviewers {/* #component-leads-reviewers */}
 
-Component Lead Reviewers are Component Leads who have the added responsibility of performing a second and final review of a selection of issues within their component.
-After reviewing the code, it is sent to the integration team to be pulled without further review.
+Merge reviewers perform the final [merge review](./process/integration/index.md) of issues. Accepted issues move to `Waiting for push`, where an integrator pushes them to the integration branch.
 
 ### Integrators {/* #integrators */}
 
-From Monday to Thursday, the integration team (a small team of senior developers employed by Moodle HQ) conducts a code-level review of all issues in the integration queue. This is often called the "pull" process. If the fix is judged appropriate they will integrate the code into our git integration repository for further testing and it gets added to the testing queue.
+Integrators can perform the final [merge review](./process/integration/index.md) *and* push accepted changes to the integration branch for testing. Once integrated, the code is in our git integration repository for further testing and it gets added to the testing queue.
 
 If they find problems they reject the issue and send it back to the developer for further work.
 
@@ -205,9 +204,9 @@ You need to fill in the information about your public git repository and which b
 
 This would be a good time to fill in the testing instructions (read the [instructions guide](./process/testing/guide)) for how to verify your fix is correct. You may also wish to add a comment in the bug.
 
-Component leads should put issues, which affect code in their components, up for peer review to allow interested parties to provide feedback. However, if it is not reviewed in a week, a component lead may send the issue to integration. If integrators consider that the issue has not been given proper chance for peer review (for example is extremely large or complex) it can be decided to move the issue back in the process.
+Component leads should put issues, which affect code in their components, up for peer review to allow interested parties to provide feedback. However, if it is not reviewed in a week, a component lead may send the issue to merge review. If merge reviewers/integrators consider that the issue has not been given proper chance for peer review (for example is extremely large or complex) it can be decided to move the issue back in the process.
 
-All other developers, including people who are component leads but working outside their component, should have their issues peer reviewed before they are sent to integration.
+All other developers, including people who are component leads but working outside their component, should have their issues peer reviewed before they are sent to merge review.
 
 ### Peer review {/* #peer-review */}
 
@@ -215,11 +214,11 @@ The [HQ component leads](https://docs.moodle.org/dev/HQ_component_leads) should 
 
 Process and the list of things to check are described in [Peer reviewing](process/peer-review).
 
-### Submit the code for integration {/* #submit-the-code-for-integration */}
+### Submit the code for merge review {/* #submit-the-code-for-integration */}
 
-The developer is responsible for acting on the feedback from the peer reviewer. If changes have been made and the developer is satisfied that this has accommodated the feedback from the peer reviewer, then the developer can submit the issue for integration. If there have been significant changes after the peer review, or if the peer reviewer has raised concerns about the approach taken, then the developer should offer the issue up for peer review again, most often to the same peer reviewer, but not necessarily.
+The developer is responsible for acting on the feedback from the peer reviewer. If changes have been made and the developer is satisfied that this has accommodated the feedback from the peer reviewer, then the developer can submit the issue for merge review. If there have been significant changes after the peer review, or if the peer reviewer has raised concerns about the approach taken, then the developer should offer the issue up for peer review again, most often to the same peer reviewer, but not necessarily.
 
-Submitting an issue to integration is much the same as for any Moodle code. In some cases the Component Lead may perform a Component Lead Review instead of the integration team. See [Integration Review](./process/integration/index.md) and the information about the integration workflow above.
+Select **Submit for merge review**. A merge reviewer or integrator will then review it. See [Merge review](./process/integration/index.md) and the information about the workflow above.
 
 ## Fixing a bug {/* #fixing-a-bug */}
 
@@ -266,9 +265,9 @@ The [HQ component leads](https://docs.moodle.org/dev/HQ_component_leads) should 
 
 Process and the list of things to check are described in [Peer reviewing](process/peer-review).
 
-### Submit your code for integration {/* #submit-your-code-for-integration */}
+### Submit your code for merge review {/* #submit-your-code-for-integration */}
 
-It will then be reviewed the following week by one of the integration team and either integrated or rejected. Once integrated, the fix will be tested, and then included in the next weekly release. For details see [Integration Review](./process/integration/index.md).
+It will then be reviewed by a merge reviewer or integrator and either accepted, sent back for feedback, or reopened. Accepted fixes are pushed, tested, and then included in the next weekly release. For details see [Merge review](./process/integration/index.md).
 
 ## Security issues {/* #security-issues */}
 

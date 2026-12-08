@@ -6,9 +6,9 @@ tags:
 ---
 This document summarises the intent, purpose, and process surrounding component lead reviews (CLR).
 
-:::warning[Please note:]
+:::caution[Historical]
 
-The component lead review process (CLR) is new and currently open by invitation only.
+Component lead review has been replaced by [Merge review](./index.md). This page only applies to issues already in *Component lead review in progress* when the change was made, and will be removed once the transition is complete.
 
 :::
 
