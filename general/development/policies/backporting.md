@@ -23,7 +23,7 @@ As part of Moodle's commitment to accessibility, bug fixes for accessibility iss
 
 - This policy applies even when the LTS branch goes out of general support and into security support.
 - Accessibility fixes will not be backported to non-LTS branches that are out of general support.
-- If the LTS branch is out of general support and under security support, the Integration Team will exercise discretion in determining whether the accessibility fix is [safe enough](../process/integration/index.md#integration-principles) to be backported to the LTS branch.
+- If the LTS branch is out of general support and under security support, integrators will exercise discretion in determining whether the accessibility fix is [safe enough](../process/integration/index.md#integration-principles) to be backported to the LTS branch.
 - When the next LTS version is released, backporting of accessibility bug fixes will cease for the older LTS branch.
   - For example, accessibility bug fixes will be backported to the Moodle 4.1 LTS branch from its release up to Moodle 4.4's release. However, when Moodle 4.5 LTS is released, accessibility fixes will no longer be backported to the 4.1 LTS branch.
 
@@ -47,9 +47,9 @@ Should you feel that a new feature or improvement needs backporting, please foll
 3. Link the original issue using link type "Will help resolve".
 4. You should include clear rationale for the request to backport
 
-The integration team will process backport requests, with the following guidelines:
+Integrators will process backport requests, with the following guidelines:
 
-1. The integration team will together consider each request individually considering the needs of the community (influenced by forum posts, moodle partners, discussion with developers via tracker or private message, etc).
+1. Integrators will together consider each request individually considering the needs of the community (influenced by forum posts, moodle partners, discussion with developers via tracker or private message, etc).
 2. Backport requests will be processed not earlier than 3 weeks and not later than 2 months after the original improvement/new feature has been integrated.
 3. Rationale will be given for rejection
 
@@ -65,7 +65,7 @@ You can probably copy the testing instructions from the original issue. If so, m
 
 ## Polite note about bug classification {/* #polite-note-about-bug-classification */}
 
-Many issues can be appropriately classified as borderline bug-fix/improvements. We politely request that developers do not try and 'game the system' by classifying their improvements as bugs intentionally. If your fix is in a grey area, please state your case for it being a bug fix clearly. The integration team will use their discretion where necessary.
+Many issues can be appropriately classified as borderline bug-fix/improvements. We politely request that developers do not try and 'game the system' by classifying their improvements as bugs intentionally. If your fix is in a grey area, please state your case for it being a bug fix clearly. Integrators will use their discretion where necessary.
 
 ## Backport fixes to unsupported branches {/* #backport-fixes-to-unsupported-branches */}
 
@@ -84,5 +84,5 @@ Issues labelled with the [`security_benefit` labelled issues](../tracker/labels.
 
 ## See also {/* #see-also */}
 
-- [Integration review process](../process/integration/index.md)
+- [Merge review process](../process/integration/index.md)
 - [Process](../process.md)
