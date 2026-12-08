@@ -54,10 +54,3 @@ At this time, no paid public bug bounty program is offered.
 
 - [Security issue development process](../../process.md#security-issues)
 - [Moodle Penetration Testing](./penetration-testing.md)
-
-## Translations {/* #translations */}
-
-{/* <!-- cspell:disable --> */}
-
-- [Sicherheitsprozeduren](https://docs.moodle.org/de/Sicherheitsprozeduren)
-- [Procedimientos de seguridad en Moodle](https://docs.moodle.org/es/Procedimientos_de_seguridad_en_Moodle)

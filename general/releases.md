@@ -20,7 +20,7 @@ This page lists all official releases of Moodle, grouped by branch in reverse ch
 
 <SupportedReleases />
 
-![Release graph summarising the currently supported Moodle releases in a visual form](_releases/5031_release_graph.png)
+![Release graph summarising the currently supported Moodle releases in a visual form](_releases/5032_release_graph.png)
 
 <details>
     <summary>Release graph key</summary>
