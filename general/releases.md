@@ -8,6 +8,7 @@ tags:
 {/* <!-- markdownlint-disable no-inline-html --> */}
 
 import SupportedReleases, { styles as ReleaseStyles } from '@site/src/components/SupportedReleases';
+import LTSSummary from '@site/src/components/LTSSummary';
 import ReleaseTable from '@site/src/components/ReleaseTable';
 import Link from '@docusaurus/Link';
 
@@ -15,7 +16,7 @@ This page lists all official releases of Moodle, grouped by branch in reverse ch
 
 ## Version support {/* #version-support */}
 
-The most recent [long-term support release (LTS)](https://en.wikipedia.org/wiki/Long-term_support) version is Moodle 5.3. The next LTS version will be Moodle 6.3.
+<LTSSummary />
 
 <SupportedReleases />
 

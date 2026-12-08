@@ -17,11 +17,15 @@
 
 module.exports = {
     transform: {
-        '\\.[jt]sx?$': [
+        '\\.tsx?$': ['ts-jest', { diagnostics: false }],
+        '\\.jsx?$': [
             'babel-jest', {
                 configFile: './babel-test.config.js',
             },
         ],
+    },
+    moduleNameMapper: {
+        '^@site/(.*)$': '<rootDir>/$1',
     },
     roots: [
         '<rootDir>/src',
