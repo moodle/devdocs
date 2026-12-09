@@ -91,8 +91,11 @@ See examples in the following sections.
 <ValidExample>
 
 ```php
-while ($fileinfolevel && $params['component'] === 'user'
-        && $params['filearea'] === 'private') {
+while (
+    $fileinfolevel
+    && $params['component'] === 'user'
+    && $params['filearea'] === 'private'
+) {
     $fileinfolevel = $fileinfolevel->get_parent();
     $params = $fileinfolevel->get_params();
 }
@@ -107,8 +110,10 @@ There is nothing special and the control structures rule would still apply.
 <ValidExample>
 
 ```php
-if (($userenrol->timestart && $userenrol->timestart < $limit) ||
-        (!$userenrol->timestart && $userenrol->timecreated < $limit)) {
+if (
+    ($userenrol->timestart && $userenrol->timestart < $limit)
+    || (!$userenrol->timestart && $userenrol->timecreated < $limit)
+) {
     return false;
 }
 ```
@@ -300,7 +305,10 @@ There is no space between the function name and the following (brackets). There 
 <ValidExample>
 
 ```php
-function report_participation_get_overviews(string $action, ?int userid): ?array {
+function report_participation_get_overviews(
+    string $action,
+    ?int userid,
+): ?array {
     // Actual function code goes here.
 }
 ```
@@ -505,16 +513,19 @@ The use of a [Frankenstyle prefix on class names](./frankenstyle.md#class-names)
 // A namespace for the `mod_forum` plugin.
 
 namespace mod_forum;
+
 class example {
 }
 
 // A namespace for the `external` subsystem usage in the `mod_forum` plugin.
 namespace mod_forum\external;
+
 class example {
 }
 
 // A namespace for the `core_user` core subsystem.
 namespace core_user;
+
 class example {}
 ```
 
@@ -1219,7 +1230,6 @@ Return should only be one data type. It is discouraged to have multiple return t
  * Documentation Block Here
  */
 class sample_class {
-
     /**
      * Documentation Block Here
      */
@@ -1908,7 +1918,6 @@ An exception is made for overridden methods which make no change to the meaning 
 
 ```php
 class example implements templatable {
-
     #[\Override]
     public function export_for_template(renderer_base $output) {
         return ['foo' => 'bar'];
