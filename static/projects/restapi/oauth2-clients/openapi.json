@@ -1,0 +1,2186 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "Moodle LMS",
+        "description": "OAuth2 client administration REST API planning contract (MDL-90652). All operations are proposals; implementation is tracked in MDL-90653.",
+        "summary": "Moodle LMS REST API",
+        "license": {
+            "name": "GNU GPL v3 or later",
+            "url": "https://www.gnu.org/licenses/gpl-3.0.html"
+        },
+        "version": "2026121000"
+    },
+    "servers": [
+        {
+            "url": "{wwwroot}/api/rest/v2",
+            "description": "Sites with the router configured",
+            "variables": {
+                "wwwroot": {
+                    "default": "https://moodle.example.com",
+                    "description": "The site's wwwroot"
+                }
+            }
+        },
+        {
+            "url": "{wwwroot}/r.php/api/rest/v2",
+            "description": "Sites without the router configured",
+            "variables": {
+                "wwwroot": {
+                    "default": "https://moodle.example.com",
+                    "description": "The site's wwwroot"
+                }
+            }
+        }
+    ],
+    "security": [
+        {
+            "oauth2": []
+        },
+        {
+            "api_key": []
+        },
+        {
+            "cookie": []
+        }
+    ],
+    "externalDocs": {
+        "description": "Moodle Developer Docs",
+        "url": "https://moodledev.io"
+    },
+    "tags": [
+        {
+            "name": "core_admin",
+            "description": "Operations related to site administration, including the OAuth2 authorisation server's clients."
+        }
+    ],
+    "paths": {
+        "/admin/oauth2/server/clients": {
+            "get": {
+                "summary": "List OAuth2 clients",
+                "operationId": "listClients",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nList the OAuth2 clients registered with Moodle's OAuth2 authorisation server. Calls `client_manager::get_clients()`, which is **new**.\n\nClients are always owned by the system context, so every caller who passes the capability check sees every client. Clients owned by individual users are deferred to a later revision.\n\n- Filter by lifecycle state with `status`. Without it, both active and disabled clients are returned.\n- Sort with `sort`, a comma-separated list of `name` and `createdAt`. Prefix a field with `-` for descending order. Without `sort`, the order is not guaranteed.\n- Pagination uses `page` and `pageSize`, with the standard defaults (page 1, 25 items, maximum 100).\n\n`pkceRequired` is `null` for clients without the `authorization_code` grant, because PKCE does not apply to them.\n\nClient secrets are not included. Use [List client secrets](./list-client-secrets.api.mdx) for each client.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/core--router--parameters--query_page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/core--router--parameters--query_pagesize"
+                    },
+                    {
+                        "name": "sort",
+                        "in": "query",
+                        "description": "A comma-separated list of fields to sort by. Prefix a field with `-` for descending order. Sortable fields: name, createdAt.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^-?(name|createdAt)(,-?(name|createdAt))*$"
+                        },
+                        "examples": {
+                            "Newest first": {
+                                "value": "-createdAt"
+                            },
+                            "By name, then oldest first": {
+                                "value": "name,createdAt"
+                            }
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Only return clients in this lifecycle state.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "active",
+                                "disabled"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClientCollection"
+                                },
+                                "examples": {
+                                    "onePage": {
+                                        "summary": "A single page of clients",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": 54,
+                                                    "clientIdentifier": "8f14e45fceea167a5a36dedd4bea2543",
+                                                    "name": "Student information system",
+                                                    "description": "Nightly enrolment sync and the staff portal sign-in.",
+                                                    "type": "confidential",
+                                                    "grantTypes": [
+                                                        "authorization_code",
+                                                        "client_credentials"
+                                                    ],
+                                                    "redirectUris": [
+                                                        "https://sis.example.com/oauth/callback"
+                                                    ],
+                                                    "pkceRequired": true,
+                                                    "scopes": [
+                                                        "core_user:user:read",
+                                                        "core_enrol:enrolment:write"
+                                                    ],
+                                                    "status": "active",
+                                                    "createdAt": "2026-12-10T09:30:00+08:00",
+                                                    "modifiedAt": "2026-12-10T09:30:00+08:00",
+                                                    "lastAccessedAt": null
+                                                },
+                                                {
+                                                    "id": 61,
+                                                    "clientIdentifier": "c9f0f895fb98ab9159f51fd0297e236d",
+                                                    "name": "Library system sync",
+                                                    "description": null,
+                                                    "type": "confidential",
+                                                    "grantTypes": [
+                                                        "client_credentials"
+                                                    ],
+                                                    "redirectUris": [],
+                                                    "pkceRequired": null,
+                                                    "scopes": [
+                                                        "core_user:user:read"
+                                                    ],
+                                                    "status": "active",
+                                                    "createdAt": "2026-12-10T09:30:00+08:00",
+                                                    "modifiedAt": "2026-12-10T09:30:00+08:00",
+                                                    "lastAccessedAt": "2026-12-10T02:00:04+08:00"
+                                                }
+                                            ],
+                                            "pagination": {
+                                                "page": 1,
+                                                "pageSize": 25,
+                                                "totalItems": 2,
+                                                "hasMore": false
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:read"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            },
+            "post": {
+                "summary": "Create an OAuth2 client",
+                "operationId": "createClient",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nRegister a new OAuth2 client with Moodle's authorisation server. Calls `client_manager::create_client()`.\n\nThe client is created `active` and owned by the system context; clients owned by individual users are deferred. Moodle generates `clientIdentifier`, a 32-character lowercase hexadecimal value that the client sends as `client_id` in OAuth2 requests. It cannot be changed.\n\n**No secret is issued.** A confidential client cannot authenticate until you call [Create a client secret](./create-client-secret.api.mdx). Public clients never have secrets.\n\nThe client, its redirect URIs and its scopes are validated and saved in one transaction, and the change is recorded in the configuration change log.\n\n### Grant types\n\n- `authorization_code` lets the client act for a user who approves access. The `refresh_token` grant comes with it implicitly. `refresh_token` is never sent and never returned.\n- `client_credentials` lets a confidential client act as itself, without a user. Public clients cannot use it.\n- Public clients must use exactly `[\"authorization_code\"]`, and always require PKCE.\n\n### Validation\n\nEach failed rule returns `422` with one `details[]` entry, in the form `{field, code, message}`. `field` is the request-field path, with array entries written as `field.{n}` (zero-based). Independent failures are collected where practical. Nothing is saved if any rule fails.\n\n- `name`, `grantTypes` and `scopes` are required. A missing one returns `{property}`/`required`. When `grantTypes` includes `authorization_code`, `redirectUris` is required too.\n- `type`: `confidential` or `public`. Defaults to `confidential`.\n- `grantTypes`:\n  - At least one entry, otherwise `grantTypes`/`required`.\n  - Values must be unique: `grantTypes.{n}`/`duplicate`.\n  - Only `authorization_code` and `client_credentials` are accepted. Any other value, including `refresh_token`, returns `grantTypes.{n}`/`invalidvalue`.\n  - Public clients must have exactly `[\"authorization_code\"]`. Sending `client_credentials` for a public client returns `grantTypes.{n}`/`notallowed`.\n- Read-only properties of a client, such as `id` or `clientIdentifier`: `{property}`/`readonlyfield`.\n- `name`: 1 to 255 characters. Empty: `name`/`required`. Too long: `name`/`maxlength`.\n- `description`: a string or `null`.\n- `scopes`: at least one entry, otherwise `scopes`/`required`. Each entry must be a scope registered on the site, such as `core_user:user:read`, otherwise `scopes.{n}`/`invalidscope`. Repeated entries: `scopes.{n}`/`duplicate`.\n- `redirectUris`:\n  - Clients with the `authorization_code` grant must have at least one. An empty list returns `redirectUris`/`required`.\n  - Clients without the `authorization_code` grant cannot have any. A non-empty list returns `redirectUris`/`notallowed`.\n  - Each entry must be an absolute `https` URI, or an `http` URI on a loopback host (`localhost`, `127.0.0.0/8` or `[::1]`), with no fragment ([RFC 6749 §3.1.2](https://www.rfc-editor.org/rfc/rfc6749#section-3.1.2), [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Empty strings are not URIs. Failures: `redirectUris.{n}`/`invalidredirecturi`.\n  - Repeated entries are rejected, not merged: `redirectUris.{n}`/`duplicate`. At authorisation time, redirect URIs are matched exactly, with no prefix or wildcard matching.\n- `pkceRequired`:\n  - `false` is not allowed for public clients: `pkceRequired`/`notallowed`.\n  - It is only valid for clients with the `authorization_code` grant. Otherwise: `pkceRequired`/`notallowed`.\n  - It is never silently ignored.\n- Unknown properties: `{property}`/`unknownfield`.\n- A value of the wrong JSON type, `null` for a non-nullable property, or a value outside an enumeration: `{property}`/`invalidvalue`.\n\n### Result\n\nReturns `201` with the created client and its URL, with its numeric id, in `Location`.\n\nRepeating the request creates another client with a new `clientIdentifier`. `Idempotency-Key` is not supported.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClientCreation"
+                            },
+                            "examples": {
+                                "webApplication": {
+                                    "summary": "Create a confidential web application",
+                                    "description": "A server-side application that signs users in with the authorisation code grant and can keep a secret.",
+                                    "value": {
+                                        "name": "Staff portal",
+                                        "description": "Signs staff in to the portal.",
+                                        "grantTypes": [
+                                            "authorization_code"
+                                        ],
+                                        "redirectUris": [
+                                            "https://portal.example.com/oauth/callback"
+                                        ],
+                                        "scopes": [
+                                            "core_user:user:read:self"
+                                        ]
+                                    }
+                                },
+                                "machineToMachine": {
+                                    "summary": "Create a machine-to-machine integration",
+                                    "description": "A confidential client that uses only client_credentials, so it has no redirect URIs and no pkceRequired.",
+                                    "value": {
+                                        "name": "Student information system sync",
+                                        "type": "confidential",
+                                        "grantTypes": [
+                                            "client_credentials"
+                                        ],
+                                        "scopes": [
+                                            "core_user:user:read",
+                                            "core_enrol:enrolment:write"
+                                        ]
+                                    }
+                                },
+                                "nativeApp": {
+                                    "summary": "Create a public native application",
+                                    "description": "A mobile or desktop app that cannot keep a secret. It must use authorization_code only, and PKCE is always required. Loopback http redirect URIs are allowed.",
+                                    "value": {
+                                        "name": "Campus app",
+                                        "type": "public",
+                                        "grantTypes": [
+                                            "authorization_code"
+                                        ],
+                                        "redirectUris": [
+                                            "http://127.0.0.1/callback",
+                                            "https://app.example.com/callback"
+                                        ],
+                                        "pkceRequired": true,
+                                        "scopes": [
+                                            "core_user:user:read:self",
+                                            "core_grades:grade:read:self"
+                                        ]
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Client created. It is active; confidential clients need a secret before they can authenticate.",
+                        "headers": {
+                            "Location": {
+                                "description": "URL of the created client resource, with its numeric id.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "format": "uri-reference"
+                                },
+                                "example": "https://moodle.example.com/api/rest/v2/admin/oauth2/server/clients/54"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Client"
+                                },
+                                "examples": {
+                                    "created": {
+                                        "summary": "A newly created confidential client",
+                                        "value": {
+                                            "id": 54,
+                                            "clientIdentifier": "8f14e45fceea167a5a36dedd4bea2543",
+                                            "name": "Staff portal",
+                                            "description": "Signs staff in to the portal.",
+                                            "type": "confidential",
+                                            "grantTypes": [
+                                                "authorization_code"
+                                            ],
+                                            "redirectUris": [
+                                                "https://portal.example.com/oauth/callback"
+                                            ],
+                                            "pkceRequired": true,
+                                            "scopes": [
+                                                "core_user:user:read:self"
+                                            ],
+                                            "status": "active",
+                                            "createdAt": "2026-12-10T09:30:00+08:00",
+                                            "modifiedAt": "2026-12-10T09:30:00+08:00",
+                                            "lastAccessedAt": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailure"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:write"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            }
+        },
+        "/admin/oauth2/server/clients/{clientId}": {
+            "get": {
+                "summary": "Fetch an OAuth2 client",
+                "operationId": "getClient",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nFetch one OAuth2 client. Calls `client_manager::get_client_by_id()` for a numeric `clientId`, or `client_manager::get_client()` for `identifier:<clientIdentifier>`.\n\nThe response carries an `ETag`. Send it in `If-None-Match` to receive an empty `304 Not Modified` when the client is unchanged, or in `If-Match` on [Update an OAuth2 client](./update-client.api.mdx) or [Delete an OAuth2 client](./delete-client.api.mdx) to avoid overwriting a concurrent change.\n\nThe `ETag` is a strong entity-tag covering the complete client representation, including `modifiedAt` and `lastAccessedAt`. It is derived from the serialised representation, not from `timemodified`, which has one-second resolution, so two different edits in the same second produce different tags. Issuing an access token updates `lastAccessedAt`, so it can make a previously read ETag stale even when no editable property has changed.\n\n`pkceRequired` is `null` when the client does not have the `authorization_code` grant, because PKCE does not apply to it.\n\nAn unknown client returns `404`. A `clientId` that is neither a positive integer nor `identifier:` followed by 32 lowercase hexadecimal characters returns `400`.\n\nClient secrets are not included. Use [List client secrets](./list-client-secrets.api.mdx).",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/core--router--schema--parameters--if_none_match"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/core--router--schema--parameters--etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Client"
+                                },
+                                "examples": {
+                                    "confidential": {
+                                        "summary": "A confidential client",
+                                        "value": {
+                                            "id": 54,
+                                            "clientIdentifier": "8f14e45fceea167a5a36dedd4bea2543",
+                                            "name": "Student information system",
+                                            "description": "Nightly enrolment sync and the staff portal sign-in.",
+                                            "type": "confidential",
+                                            "grantTypes": [
+                                                "authorization_code",
+                                                "client_credentials"
+                                            ],
+                                            "redirectUris": [
+                                                "https://sis.example.com/oauth/callback"
+                                            ],
+                                            "pkceRequired": true,
+                                            "scopes": [
+                                                "core_user:user:read",
+                                                "core_enrol:enrolment:write"
+                                            ],
+                                            "status": "active",
+                                            "createdAt": "2026-12-10T09:30:00+08:00",
+                                            "modifiedAt": "2026-12-10T09:30:00+08:00",
+                                            "lastAccessedAt": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "304": {
+                        "$ref": "#/components/responses/core--router--response--not_modified_response"
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:read"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            },
+            "patch": {
+                "summary": "Update an OAuth2 client",
+                "operationId": "updateClient",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nChange the supplied properties of an OAuth2 client. **Omitted properties are unchanged.** Calls `client_manager::update_client()`, which is **extended** to accept redirect URIs and status. A status change goes through `client_manager::disable_client()` or `client_manager::reactivate_client()`.\n\nYou can change `name`, `description`, `pkceRequired`, `scopes`, `redirectUris` and `status`. Send `description: null` to clear the description. At least one property must be supplied: an empty object returns `422`.\n\n- `redirectUris` **replaces the whole list**. To add or remove one URI, send the complete new list.\n- `type`, `grantTypes` and `clientIdentifier` are fixed when the client is created. Sending them returns `422` with code `readonlyfield`. So do the other read-only properties: `id`, `createdAt`, `modifiedAt` and `lastAccessedAt`. To change a fixed property, create a new client.\n- All changes in one request are validated against the client's stored `type` and `grantTypes`, then applied together in one transaction. If any check fails, nothing is changed.\n\n### Disabling and reactivating\n\n`status` describes the state you want; it is not a command. Setting it to the client's current value does nothing and has no side effects.\n\nChanging `status` from `active` to `disabled` blocks new authorisation requests and token requests. It also has two separate effects:\n\n- **Tokens:** the client's access tokens, refresh tokens and unused authorisation codes are revoked immediately and permanently. Reactivating the client does not restore them, so users must authorise the client again, and machine-to-machine clients must request new tokens.\n- **Secrets:** the client's secrets are not revoked. They are kept, but cannot be used while the client is disabled. They work again after reactivation, as long as they have not expired.\n\nChanging `status` from `disabled` to `active` lets the client make authorisation requests and token requests again. Tokens revoked when it was disabled stay revoked. Its secrets work again, except any that have expired or that were revoked individually with [Revoke a client secret](./revoke-client-secret.api.mdx).\n\n### Validation\n\nEach failed rule returns `422` with one `details[]` entry, in the form `{field, code, message}`. `field` is the request-field path, with array entries written as `field.{n}` (zero-based). Independent failures are collected where practical. Nothing is saved if any rule fails.\n\nThe rules apply to the supplied properties, checked against the client's stored type and grant types. Omitted properties are not checked.\n\n- The body must contain at least one property. An empty object returns `422` and changes nothing.\n\n- `type`, `grantTypes`, `clientIdentifier`, `id`, `createdAt`, `modifiedAt` and `lastAccessedAt` cannot be changed: `{property}`/`readonlyfield`.\n- `name`: 1 to 255 characters. Empty: `name`/`required`. Too long: `name`/`maxlength`.\n- `description`: a string or `null`.\n- `scopes`: at least one entry, otherwise `scopes`/`required`. Each entry must be a scope registered on the site, such as `core_user:user:read`, otherwise `scopes.{n}`/`invalidscope`. Repeated entries: `scopes.{n}`/`duplicate`.\n- `redirectUris`:\n  - Clients with the `authorization_code` grant must have at least one. An empty list returns `redirectUris`/`required`.\n  - Clients without the `authorization_code` grant cannot have any. A non-empty list returns `redirectUris`/`notallowed`.\n  - Each entry must be an absolute `https` URI, or an `http` URI on a loopback host (`localhost`, `127.0.0.0/8` or `[::1]`), with no fragment ([RFC 6749 §3.1.2](https://www.rfc-editor.org/rfc/rfc6749#section-3.1.2), [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Empty strings are not URIs. Failures: `redirectUris.{n}`/`invalidredirecturi`.\n  - Repeated entries are rejected, not merged: `redirectUris.{n}`/`duplicate`. At authorisation time, redirect URIs are matched exactly, with no prefix or wildcard matching.\n- `pkceRequired`:\n  - `false` is not allowed for public clients: `pkceRequired`/`notallowed`.\n  - It is only valid for clients with the `authorization_code` grant. Otherwise: `pkceRequired`/`notallowed`.\n  - It is never silently ignored.\n- Unknown properties: `{property}`/`unknownfield`.\n- A value of the wrong JSON type, `null` for a non-nullable property, or a value outside an enumeration: `{property}`/`invalidvalue`.\n\n### Concurrency and result\n\n`If-Match` is optional and takes the ETag from [Fetch an OAuth2 client](./get-client.api.mdx). A stale ETag returns `412` and nothing is changed. Without `If-Match`, the update is unconditional.\n\n`If-Match` uses strong comparison: a weak tag (`W/\"...\"`) never matches.\n\nChecking `If-Match` and applying the write happen under the client's lock, so no other change to the client, including an update to `lastAccessedAt` when a token is issued, can land between the check and the write. The guarded step includes a status change and the revocation of access tokens, refresh tokens and authorisation codes that it causes, so a request that returns `412` revokes nothing.\n\n- If the client exists and the tag does not match its current ETag, the request returns `412` and nothing is changed.\n- A request that changes nothing, because every supplied value equals the stored one, may leave the ETag unchanged. Another request with the same tag can then still succeed.\n- If the client has been deleted, the request returns `404`.\n\nIf another request holds the client's lock and it cannot be taken within a few seconds, the request returns `503` with code `resourcebusy` and a `Retry-After` header, and nothing is changed.\n\nThe `ETag` is a strong entity-tag covering the complete client representation, including `modifiedAt` and `lastAccessedAt`. It is derived from the serialised representation, not from `timemodified`, which has one-second resolution, so two different edits in the same second produce different tags. Issuing an access token updates `lastAccessedAt`, so it can make a previously read ETag stale even when no editable property has changed.\n\nSuccess returns `200` with the updated client and its new `ETag`. `modifiedAt` changes when any stored value changes. Each change is recorded in the configuration change log.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/disable` and `POST /api/rest/v2/admin/oauth2/server/clients/{client}/reactivate`, which are deprecated. Send `{\"status\": \"disabled\"}` or `{\"status\": \"active\"}` instead.\n\nThe 5.3 routes returned `200` with `{\"success\": true}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns the updated client and requires only `core_admin:config:write`.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "An optional ETag, as previously returned by this resource. If supplied, the change is only applied if it matches the current ETag of the client, otherwise the request fails with a `412 Precondition Failed` response and nothing is changed. If omitted, the change is applied unconditionally. The tag is compared using strong comparison, so a weak tag (`W/\"...\"`) never matches. If the client no longer exists, the request returns `404` instead of `412`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClientUpdate"
+                            },
+                            "examples": {
+                                "rename": {
+                                    "summary": "Rename a client",
+                                    "value": {
+                                        "name": "Student information system (production)"
+                                    }
+                                },
+                                "replaceRedirectUris": {
+                                    "summary": "Replace the redirect URIs",
+                                    "description": "The supplied list replaces every registered redirect URI. Only valid for clients with the authorization_code grant.",
+                                    "value": {
+                                        "redirectUris": [
+                                            "https://portal.example.com/oauth/callback",
+                                            "https://portal-staging.example.com/oauth/callback"
+                                        ]
+                                    }
+                                },
+                                "changeScopes": {
+                                    "summary": "Change the permitted scopes",
+                                    "description": "Replaces the scopes the client may request. Existing tokens keep the scopes they were issued with until they expire.",
+                                    "value": {
+                                        "scopes": [
+                                            "core_user:user:read"
+                                        ]
+                                    }
+                                },
+                                "disable": {
+                                    "summary": "Disable a client",
+                                    "description": "Revokes all of the client's tokens and authorisation codes. Its secrets are kept but cannot be used while it is disabled.",
+                                    "value": {
+                                        "status": "disabled"
+                                    }
+                                },
+                                "reactivate": {
+                                    "summary": "Reactivate a disabled client",
+                                    "description": "Revoked tokens are not restored.",
+                                    "value": {
+                                        "status": "active"
+                                    }
+                                },
+                                "clearDescription": {
+                                    "summary": "Clear the description",
+                                    "value": {
+                                        "description": null
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "headers": {
+                            "ETag": {
+                                "$ref": "#/components/headers/core--router--schema--parameters--etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Client"
+                                },
+                                "examples": {
+                                    "disabled": {
+                                        "summary": "A client after it was disabled",
+                                        "value": {
+                                            "id": 54,
+                                            "clientIdentifier": "8f14e45fceea167a5a36dedd4bea2543",
+                                            "name": "Student information system",
+                                            "description": "Nightly enrolment sync and the staff portal sign-in.",
+                                            "type": "confidential",
+                                            "grantTypes": [
+                                                "authorization_code",
+                                                "client_credentials"
+                                            ],
+                                            "redirectUris": [
+                                                "https://sis.example.com/oauth/callback"
+                                            ],
+                                            "pkceRequired": true,
+                                            "scopes": [
+                                                "core_user:user:read",
+                                                "core_enrol:enrolment:write"
+                                            ],
+                                            "status": "disabled",
+                                            "createdAt": "2026-12-10T09:30:00+08:00",
+                                            "modifiedAt": "2026-12-11T14:05:00+08:00",
+                                            "lastAccessedAt": null
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    },
+                    "412": {
+                        "$ref": "#/components/responses/core--router--response--precondition_failed_response"
+                    },
+                    "422": {
+                        "description": "Well-formed input failed field validation, including attempts to change read-only properties. Nothing is changed.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationProblem"
+                                },
+                                "examples": {
+                                    "readonlyGrantTypes": {
+                                        "summary": "Grant types cannot be changed",
+                                        "value": {
+                                            "type": "about:blank",
+                                            "title": "Unprocessable Content",
+                                            "status": 422,
+                                            "code": "validationerror",
+                                            "detail": "Some fields are invalid.",
+                                            "details": [
+                                                {
+                                                    "field": "grantTypes",
+                                                    "code": "readonlyfield",
+                                                    "message": "Grant types cannot be changed after the client is created."
+                                                }
+                                            ]
+                                        }
+                                    },
+                                    "invalidRedirectUri": {
+                                        "summary": "A redirect URI uses plain http on a public host",
+                                        "value": {
+                                            "type": "about:blank",
+                                            "title": "Unprocessable Content",
+                                            "status": 422,
+                                            "code": "validationerror",
+                                            "detail": "Some fields are invalid.",
+                                            "details": [
+                                                {
+                                                    "field": "redirectUris.1",
+                                                    "code": "invalidredirecturi",
+                                                    "message": "Redirect URIs must use HTTPS, unless they point at the loopback interface, and must not contain a fragment."
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/ResourceBusy"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:write"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            },
+            "delete": {
+                "summary": "Delete an OAuth2 client",
+                "operationId": "deleteClient",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nPermanently delete an OAuth2 client and everything that belongs to it. Calls `client_manager::delete_client()`. **This cannot be undone.**\n\nThe client must be disabled first, so that a live integration cannot be destroyed in one step. Deleting an active client returns `409` with code `clientnotdisabled`, and nothing is deleted. Disable it with [Update an OAuth2 client](./update-client.api.mdx) (`{\"status\": \"disabled\"}`) first.\n\nThe following are deleted together, in one transaction:\n\n- the client record;\n- its redirect URIs;\n- all of its secrets, including revoked and expired ones;\n- all of its access tokens and refresh tokens;\n- all of its authorisation codes;\n- every user's approval of the client's scopes.\n\nThe deletion is recorded in the configuration change log.\n\n### Concurrency\n\n`If-Match` is optional and takes the ETag from [Fetch an OAuth2 client](./get-client.api.mdx). A stale ETag returns `412` and nothing is deleted. Without `If-Match`, the deletion is unconditional.\n\n`If-Match` uses strong comparison: a weak tag (`W/\"...\"`) never matches.\n\nChecking `If-Match` and applying the write happen under the client's lock, so no other change to the client, including an update to `lastAccessedAt` when a token is issued, can land between the check and the write. The check that the client is disabled is part of the same guarded step, so a concurrent reactivation cannot slip in between the check and the deletion.\n\n- If the client exists and the tag does not match its current ETag, the request returns `412` and nothing is deleted.\n- If the client has already been deleted, for example by an earlier request with the same tag, the request returns `404`.\n\nIf another request holds the client's lock and it cannot be taken within a few seconds, the request returns `503` with code `resourcebusy` and a `Retry-After` header, and nothing is changed.\n\nThe `ETag` is a strong entity-tag covering the complete client representation, including `modifiedAt` and `lastAccessedAt`. It is derived from the serialised representation, not from `timemodified`, which has one-second resolution, so two different edits in the same second produce different tags. Issuing an access token updates `lastAccessedAt`, so it can make a previously read ETag stale even when no editable property has changed.\n\nSuccess returns `204` with no body. Repeating the request returns `404`; the client stays deleted.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/delete`, which is deprecated. Both call `client_manager::delete_client()`.\n\nThe 5.3 route returned `200` with `{\"success\": true}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns `204`, requires only `core_admin:config:write`, and returns `409` with code `clientnotdisabled` for an active client.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    },
+                    {
+                        "name": "If-Match",
+                        "in": "header",
+                        "description": "An optional ETag, as previously returned by this resource. If supplied, the client is only deleted if it matches the current ETag of the client, otherwise the request fails with a `412 Precondition Failed` response and nothing is deleted. If omitted, the deletion is unconditional. The tag is compared using strong comparison, so a weak tag (`W/\"...\"`) never matches. If the client no longer exists, the request returns `404` instead of `412`.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The client and everything belonging to it were deleted. No response body."
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClientNotDisabled"
+                    },
+                    "412": {
+                        "$ref": "#/components/responses/core--router--response--precondition_failed_response"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/ResourceBusy"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:write"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            }
+        },
+        "/admin/oauth2/server/clients/{clientId}/secrets": {
+            "get": {
+                "summary": "List client secrets",
+                "operationId": "listClientSecrets",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nList a confidential client's secrets. Calls `client_manager::get_secrets()`.\n\n**The secret values are never returned**, neither in plain text nor hashed. A secret is only shown once, in the response to [Create a client secret](./create-client-secret.api.mdx).\n\n- By default, only `active` secrets are returned. A client has at most two.\n- With `includeInactive=true`, `revoked` and `expired` secrets are included too. Revoked secrets are kept until the client is deleted.\n- Secrets are listed newest first.\n- `page` and `pageSize` apply to `items` only, with the standard defaults.\n\nA secret's `status` describes the secret alone. The active secrets of a disabled client still show as `active`, but they cannot be used until the client is reactivated. Public clients have no secrets, so this returns an empty list for them.\n\n### Extends 5.3 route\n\nThis is the 5.3 route, `GET /api/rest/v2/admin/oauth2/server/clients/{client}/secrets`, extended in place. It is not replaced, and is not deprecated. As this proposal's compatibility approach, the response is a superset of the 5.3 response, so existing callers keep working. Section 16 of the style guide covers migrating legacy RPC functions, not changes to existing v2 routes; how the guide should cover this is an open AE-212 question.\n\nThe changes are:\n\n- `items` and `pagination` are new. They are the contract to use: `Secret` objects with ISO 8601 timestamps, paged with `page` and `pageSize`.\n- `secrets` is the 5.3 response, unchanged apart from the hash: raw database records keyed by secret id, with Unix timestamps. It is always the full, unpaged list. It is **deprecated**, and is removed in the next major version.\n- `includeInactive` is the new filter name. The 5.3 name, `includeinactive`, is kept as a **deprecated** alias, and is removed in the next major version. Sending both with different values returns `422` with `incompatibleoptions`.\n- `{clientId}` also accepts `identifier:<clientIdentifier>`.\n- Only `core_admin:config:read` is required. The 5.3 route required `core_admin:config:write` too.\n\n**The `secret` hash is no longer returned in `secrets`.** The 5.3 route exposed each secret's password hash. Removing it is a security fix, and the only change that is not a superset. It ships separately, to 5.3 stable as well.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    },
+                    {
+                        "name": "includeInactive",
+                        "in": "query",
+                        "description": "Whether to include revoked and expired secrets.",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    },
+                    {
+                        "name": "includeinactive",
+                        "in": "query",
+                        "deprecated": true,
+                        "description": "**Deprecated** alias of `includeInactive`, kept from 5.3, and removed in the next major version. If both are sent with different values, the request returns `422` with `incompatibleoptions`.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "$ref": "#/components/parameters/core--router--parameters--query_page"
+                    },
+                    {
+                        "$ref": "#/components/parameters/core--router--parameters--query_pagesize"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SecretCollection"
+                                },
+                                "examples": {
+                                    "rotation": {
+                                        "summary": "A client part-way through rotating its secret",
+                                        "description": "Listed with includeInactive=true.",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": 108,
+                                                    "status": "active",
+                                                    "createdAt": "2026-12-10T09:30:00+08:00",
+                                                    "expiresAt": "2027-12-10T09:30:00+08:00",
+                                                    "lastAccessedAt": "2026-12-10T10:02:13+08:00"
+                                                },
+                                                {
+                                                    "id": 97,
+                                                    "status": "revoked",
+                                                    "createdAt": "2026-01-15T11:00:00+08:00",
+                                                    "expiresAt": "2027-01-15T11:00:00+08:00",
+                                                    "lastAccessedAt": "2026-12-10T09:58:41+08:00"
+                                                }
+                                            ],
+                                            "pagination": {
+                                                "page": 1,
+                                                "pageSize": 25,
+                                                "totalItems": 2,
+                                                "hasMore": false
+                                            },
+                                            "secrets": {
+                                                "108": {
+                                                    "id": "108",
+                                                    "clientidentifier": "8f14e45fceea167a5a36dedd4bea2543",
+                                                    "expirytime": "1828402200",
+                                                    "revoked": "0",
+                                                    "timecreated": "1796866200",
+                                                    "lastaccessed": "1796868133",
+                                                    "lastexpirynotification": null,
+                                                    "expiryprocessed": "0"
+                                                },
+                                                "97": {
+                                                    "id": "97",
+                                                    "clientidentifier": "8f14e45fceea167a5a36dedd4bea2543",
+                                                    "expirytime": "1799982000",
+                                                    "revoked": "1",
+                                                    "timecreated": "1768446000",
+                                                    "lastaccessed": "1796867921",
+                                                    "lastexpirynotification": null,
+                                                    "expiryprocessed": "0"
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    },
+                    "422": {
+                        "description": "`includeInactive` and its deprecated alias `includeinactive` were both sent, with different values.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationProblem"
+                                },
+                                "examples": {
+                                    "incompatibleOptions": {
+                                        "summary": "Conflicting filter values",
+                                        "description": "Requested with ?includeInactive=true&includeinactive=false.",
+                                        "value": {
+                                            "type": "about:blank",
+                                            "title": "Unprocessable Content",
+                                            "status": 422,
+                                            "code": "validationerror",
+                                            "detail": "Some fields are invalid.",
+                                            "details": [
+                                                {
+                                                    "field": "includeinactive",
+                                                    "code": "incompatibleoptions",
+                                                    "message": "includeinactive is a deprecated alias of includeInactive, and the two have different values."
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:read"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            },
+            "post": {
+                "summary": "Create a client secret",
+                "operationId": "createClientSecret",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nGenerate a new secret for a confidential client. Calls `client_manager::create_secret()`, which is **changed** to return the secret's id and expiry as well as its value.\n\n**The plain-text secret is returned only in this response.** Moodle stores only a hash, so the secret cannot be retrieved again. If it is lost, create another and revoke the lost one. The response has `Cache-Control: no-store`.\n\n- Send no request body. If a JSON body is sent, every property in it is rejected with `422` (`unknownfield`).\n- Secrets expire one year after they are created.\n- A client can hold at most **two** active secrets. That allows rotation: create a second secret, move the client to it, then [revoke](./revoke-client-secret.api.mdx) the old one. Revoked and expired secrets do not count. A third returns `409` with code `secretlimitreached`.\n- Public clients cannot keep a secret, so they are never issued one: `409` with code `clientnotconfidential`.\n- Creating a secret queues a notice to every user with `moodle/site:manageoauth2clients`, including site administrators. The notice names the client and the expiry date; it never contains the secret. Notices are sent in the background, and a failure to send one does not affect this response.\n- The creation is recorded in the configuration change log.\n\n- A disabled client cannot be issued a secret: `409` with code `clientdisabled`. Reactivate it with [Update an OAuth2 client](./update-client.api.mdx) first.\n\nRepeating the request creates another secret and sends another notice. Once the client has two active secrets, repeats return `409` with code `secretlimitreached`.\n\n`Idempotency-Key` is not supported. Replaying the response for a repeated key would mean storing the plain-text secret. A retry therefore creates a new secret, and the two-secret limit caps how many a run of retries can create.\n\nConcurrent requests for the same client are serialised, so they cannot take the client past two active secrets. If another request holds the client's lock and it cannot be taken within a few seconds, the request returns `503` with code `resourcebusy` and a `Retry-After` header, and nothing is changed.\n\n### Returning the secret\n\nSection 11.3 of the style guide says that creation responses must not return credentials. This endpoint relies on a proposed exception, which is an open AE-212 question: a credential that the server generated may be returned once, only in the `201` response to the request that created it, with `Cache-Control: no-store`. It can never be retrieved again, and it is never logged.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/secrets/create`, which is deprecated. Both call `client_manager::create_secret()`.\n\nThe 5.3 route returned `200` with `{\"secret\": \"...\"}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns `201` with `Location`, `Cache-Control: no-store` and `{id, secret, expiresAt}`, and requires only `core_admin:config:write`. Disabled clients, public clients and clients at the secret limit return `409` with a documented `code`.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Secret created. Store `secret` now: it is not shown again.",
+                        "headers": {
+                            "Location": {
+                                "description": "URL of the created secret resource, under the client's numeric id.",
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "format": "uri-reference"
+                                },
+                                "example": "https://moodle.example.com/api/rest/v2/admin/oauth2/server/clients/54/secrets/108"
+                            },
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/NoStore"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SecretCreationResult"
+                                },
+                                "examples": {
+                                    "created": {
+                                        "summary": "A newly created secret",
+                                        "description": "This illustrative secret must not be reused.",
+                                        "value": {
+                                            "id": 108,
+                                            "secret": "3f9a1c0e7b5d4a2f8e6c1b0a9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e",
+                                            "expiresAt": "2027-12-10T09:30:00+08:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/SecretNotIssued"
+                    },
+                    "422": {
+                        "description": "A request body was sent. This operation takes no body, so every property is rejected with `unknownfield`. No secret is created.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ValidationProblem"
+                                },
+                                "examples": {
+                                    "unexpectedBody": {
+                                        "summary": "A property was sent in the request body",
+                                        "value": {
+                                            "type": "about:blank",
+                                            "title": "Unprocessable Content",
+                                            "status": 422,
+                                            "code": "validationerror",
+                                            "detail": "Some fields are invalid.",
+                                            "details": [
+                                                {
+                                                    "field": "expiresAt",
+                                                    "code": "unknownfield",
+                                                    "message": "This operation does not accept a request body."
+                                                }
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/ResourceBusy"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:write"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            }
+        },
+        "/admin/oauth2/server/clients/{clientId}/secrets/{secretId}": {
+            "get": {
+                "summary": "Fetch a client secret",
+                "operationId": "getClientSecret",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nFetch the metadata of one secret. Calls a **new** `client_manager` lookup that is scoped to the client.\n\n**The secret value is never returned.**\n\nReturns `404` unless the secret belongs to this client, so it cannot be used to discover another client's secrets. Revoked and expired secrets are returned, with their `status`.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/secretId"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Secret"
+                                },
+                                "examples": {
+                                    "active": {
+                                        "summary": "An active secret",
+                                        "value": {
+                                            "id": 108,
+                                            "status": "active",
+                                            "createdAt": "2026-12-10T09:30:00+08:00",
+                                            "expiresAt": "2027-12-10T09:30:00+08:00",
+                                            "lastAccessedAt": "2026-12-10T10:02:13+08:00"
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:read"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            },
+            "delete": {
+                "summary": "Revoke a client secret",
+                "operationId": "revokeClientSecret",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nRevoke one of a client's secrets. Calls `client_manager::revoke_secret()`, which is **changed** to check which client owns the secret.\n\nThe client can no longer authenticate with the secret. Access and refresh tokens it already obtained are **not** revoked; they stay valid until they expire. To cut off existing access, disable the client with [Update an OAuth2 client](./update-client.api.mdx).\n\nThe secret is not deleted. It moves to `status: revoked`, is still listed with `includeInactive=true` and can still be fetched, until the client is deleted. Revoking frees one of the client's two active-secret slots.\n\n- Returns `404` unless the secret belongs to this client.\n- Returns `204` with no body, including when the secret was already revoked. Revoking an expired secret marks it `revoked`.\n- The change is recorded in the configuration change log.\n\nRevocation is permanent. A revoked secret cannot be restored; create a new one instead.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/secrets/revoke`, which is deprecated. Both call `client_manager::revoke_secret()`.\n\nThe 5.3 route took the secret id in the request body without naming the client, and returned `200` with `{\"success\": true}` even for unknown ids. It required both `core_admin:config:read` and `core_admin:config:write`. This operation names the client in the path, returns `404` for a secret that does not belong to it, returns `204`, and requires only `core_admin:config:write`.",
+                "tags": [
+                    "core_admin"
+                ],
+                "x-implementation-status": "proposed",
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/clientId"
+                    },
+                    {
+                        "$ref": "#/components/parameters/secretId"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The secret is revoked. No response body."
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/core--router--response--not_found_response"
+                    }
+                },
+                "security": [
+                    {
+                        "oauth2": [
+                            "core_admin:config:write"
+                        ]
+                    },
+                    {
+                        "api_key": []
+                    },
+                    {
+                        "cookie": []
+                    }
+                ]
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "Client": {
+                "description": "An OAuth2 client registered with Moodle's authorisation server. Secrets are separate resources and never appear here.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "required": [
+                    "id",
+                    "clientIdentifier",
+                    "name",
+                    "description",
+                    "type",
+                    "grantTypes",
+                    "redirectUris",
+                    "pkceRequired",
+                    "scopes",
+                    "status",
+                    "createdAt",
+                    "modifiedAt",
+                    "lastAccessedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "The client's numeric id."
+                    },
+                    "clientIdentifier": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "readOnly": true,
+                        "description": "The public identifier the client sends as `client_id` in OAuth2 requests. Generated by Moodle at creation and never changed.",
+                        "examples": [
+                            "8f14e45fceea167a5a36dedd4bea2543"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "description": "Human-readable name, shown to users when they approve access."
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Optional description, or null if none was set. An empty string is distinct from null."
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "confidential",
+                            "public"
+                        ],
+                        "description": "`confidential`: the client can keep a secret, such as a server-side application. `public`: it cannot, such as a mobile, desktop or browser app. Fixed at creation."
+                    },
+                    "grantTypes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "authorization_code",
+                                "client_credentials"
+                            ],
+                            "description": "An OAuth2 grant type, spelled as in RFC 6749. `authorization_code`: the client acts for a user who approves access, and may also use refresh tokens. `client_credentials`: a confidential client acts as itself, without a user."
+                        },
+                        "description": "The grant types the client may use. Fixed at creation. `refresh_token` is implied by `authorization_code` and never listed."
+                    },
+                    "redirectUris": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "minLength": 1,
+                            "description": "An absolute `https` URI, or an `http` URI on a loopback host, with no fragment."
+                        },
+                        "description": "The registered redirect URIs, matched exactly. Empty when the client does not have the `authorization_code` grant."
+                    },
+                    "pkceRequired": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether authorisation requests must use PKCE. Always `true` for public clients. `null` for clients without the `authorization_code` grant, to which PKCE does not apply."
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]*(:[a-z0-9_]+)+$",
+                            "description": "A scope registered on the site, such as `core_user:user:read`.",
+                            "examples": [
+                                "core_user:user:read"
+                            ]
+                        },
+                        "description": "The scopes the client may request."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "disabled"
+                        ],
+                        "description": "`active`: the client can authorise users and obtain tokens. `disabled`: it cannot. Its secrets are kept, but cannot be used until the client is reactivated."
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "When the client was created."
+                    },
+                    "modifiedAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "When the client's stored values last changed. Creating or revoking secrets does not change it."
+                    },
+                    "lastAccessedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "When an access token was last issued to the client, or null if it never has been. The update is best effort: if the client's lock is busy when a token is issued, the update is skipped and the token is still issued, so this can lag behind the most recent token issue."
+                    }
+                }
+            },
+            "ClientCollection": {
+                "description": "A page of OAuth2 clients.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "required": [
+                    "items",
+                    "pagination"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Client"
+                        }
+                    },
+                    "pagination": {
+                        "$ref": "#/components/schemas/Pagination"
+                    }
+                }
+            },
+            "ClientCreation": {
+                "description": "Request to register a new OAuth2 client. Unknown properties, and read-only properties of `Client`, are rejected with `422`.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "additionalProperties": false,
+                "required": [
+                    "name",
+                    "grantTypes",
+                    "scopes"
+                ],
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "default": null,
+                        "description": "Optional description. Null, or omitting it, sets no description."
+                    },
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "confidential",
+                            "public"
+                        ],
+                        "default": "confidential"
+                    },
+                    "grantTypes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "enum": [
+                                "authorization_code",
+                                "client_credentials"
+                            ],
+                            "description": "An OAuth2 grant type, spelled as in RFC 6749. `authorization_code`: the client acts for a user who approves access, and may also use refresh tokens. `client_credentials`: a confidential client acts as itself, without a user."
+                        },
+                        "description": "Public clients must use exactly `[\"authorization_code\"]`. Do not send `refresh_token`; it is implied by `authorization_code`."
+                    },
+                    "redirectUris": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "minLength": 1,
+                            "description": "An absolute `https` URI, or an `http` URI on a loopback host, with no fragment."
+                        },
+                        "description": "Required, with at least one entry, when `grantTypes` includes `authorization_code`. Must be omitted or empty otherwise."
+                    },
+                    "pkceRequired": {
+                        "type": "boolean",
+                        "default": true,
+                        "description": "Only valid when `grantTypes` includes `authorization_code`, and must be `true` for public clients. Defaults to `true` when it applies."
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]*(:[a-z0-9_]+)+$",
+                            "description": "A scope registered on the site, such as `core_user:user:read`.",
+                            "examples": [
+                                "core_user:user:read"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ClientUpdate": {
+                "description": "The client properties to change. At least one property is required. Omitted properties are unchanged. `type`, `grantTypes`, `clientIdentifier` and the other read-only properties of `Client` are rejected with `422` and code `readonlyfield`; other unknown properties with `unknownfield`.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "New description, or null to clear it."
+                    },
+                    "pkceRequired": {
+                        "type": "boolean",
+                        "description": "Only valid for clients with the `authorization_code` grant, and must stay `true` for public clients."
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "minItems": 1,
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9_]*(:[a-z0-9_]+)+$",
+                            "description": "A scope registered on the site, such as `core_user:user:read`.",
+                            "examples": [
+                                "core_user:user:read"
+                            ]
+                        },
+                        "description": "Replaces the client's scopes."
+                    },
+                    "redirectUris": {
+                        "type": "array",
+                        "uniqueItems": true,
+                        "items": {
+                            "type": "string",
+                            "format": "uri",
+                            "minLength": 1,
+                            "description": "An absolute `https` URI, or an `http` URI on a loopback host, with no fragment."
+                        },
+                        "description": "Replaces the whole list. Only valid for clients with the `authorization_code` grant, which must keep at least one."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "disabled"
+                        ],
+                        "description": "The lifecycle state you want. Disabling permanently revokes the client's access tokens, refresh tokens and authorisation codes, and reactivating does not restore them. Disabling does not revoke the client's secrets. They cannot be used while the client is disabled, and work again after reactivation, as long as they have not expired."
+                    }
+                }
+            },
+            "Secret": {
+                "description": "Metadata about a client secret. The secret value, and its hash, are never part of this representation.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "status",
+                    "createdAt",
+                    "expiresAt",
+                    "lastAccessedAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "The secret's numeric id."
+                    },
+                    "status": {
+                        "type": "string",
+                        "enum": [
+                            "active",
+                            "revoked",
+                            "expired"
+                        ],
+                        "readOnly": true,
+                        "description": "`active`: usable while the client is active. `revoked`: revoked by an administrator; this takes precedence over `expired`. `expired`: past `expiresAt` and not revoked."
+                    },
+                    "createdAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "When the secret stops working: one year after it was created."
+                    },
+                    "lastAccessedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "When the client last authenticated with this secret, or null if it never has."
+                    }
+                }
+            },
+            "SecretCollection": {
+                "description": "A page of a client's secrets, newest first, plus the deprecated 5.3 `secrets` map.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "required": [
+                    "items",
+                    "pagination",
+                    "secrets"
+                ],
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Secret"
+                        }
+                    },
+                    "pagination": {
+                        "$ref": "#/components/schemas/Pagination"
+                    },
+                    "secrets": {
+                        "deprecated": true,
+                        "description": "**Deprecated**, and removed in the next major version: use `items`. The 5.3 response, kept so that 5.3 consumers keep working. Every matching secret, keyed by secret id, newest first. It is not paged: `page` and `pageSize` do not apply to it. It follows `includeInactive` (or `includeinactive`) in the same way as `items`. As in 5.3, an empty result is encoded as `[]` rather than `{}`.",
+                        "oneOf": [
+                            {
+                                "type": "object",
+                                "propertyNames": {
+                                    "pattern": "^[1-9][0-9]*$"
+                                },
+                                "additionalProperties": {
+                                    "$ref": "#/components/schemas/LegacySecretRecord"
+                                }
+                            },
+                            {
+                                "type": "array",
+                                "maxItems": 0
+                            }
+                        ]
+                    }
+                }
+            },
+            "SecretCreationResult": {
+                "description": "A newly created secret. This is the only time the plain-text secret is returned.",
+                "type": "object",
+                "x-implementation-status": "proposed",
+                "required": [
+                    "id",
+                    "secret",
+                    "expiresAt"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "integer",
+                        "readOnly": true,
+                        "description": "The new secret's numeric id."
+                    },
+                    "secret": {
+                        "type": "string",
+                        "readOnly": true,
+                        "description": "The plain-text secret, for the client to send as `client_secret`. Treat it as an opaque string. It is not stored and cannot be retrieved again."
+                    },
+                    "expiresAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "readOnly": true,
+                        "description": "When the secret stops working: one year after it was created."
+                    }
+                }
+            },
+            "Pagination": {
+                "description": "A representation of the pagination",
+                "type": "object",
+                "properties": {
+                    "page": {
+                        "type": "integer"
+                    },
+                    "pageSize": {
+                        "type": "integer"
+                    },
+                    "totalItems": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Exact collection size, or null when not calculated."
+                    },
+                    "hasMore": {
+                        "type": "boolean",
+                        "description": "Whether another page is available."
+                    }
+                },
+                "required": [
+                    "page",
+                    "pageSize",
+                    "totalItems",
+                    "hasMore"
+                ]
+            },
+            "core--router--schema--objects--problem_response_schema": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "description": "A URI reference that identifies the problem type."
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "A short, human-readable summary of the problem type."
+                    },
+                    "status": {
+                        "type": "integer",
+                        "description": "The HTTP status code generated by the origin server for this occurrence of the problem."
+                    },
+                    "detail": {
+                        "type": "string",
+                        "description": "A human-readable explanation specific to this occurrence of the problem."
+                    },
+                    "instance": {
+                        "type": "string",
+                        "description": " URI reference that identifies the specific occurrence of the problem. It may or may not yield further information if dereferenced."
+                    },
+                    "errorcode": {
+                        "type": "string",
+                        "pattern": "^[a-zA-Z0-9_\\-]*$",
+                        "description": "The message of the exception."
+                    },
+                    "message": {
+                        "type": "string",
+                        "description": "A human-readable explanation specific to this occurrence of the problem."
+                    },
+                    "stacktrace": {
+                        "$ref": "#/components/schemas/core--router--schema--objects--stacktrace"
+                    }
+                }
+            },
+            "core--router--schema--objects--stacktrace": {
+                "description": "A stack trace providing details about the sequence of function calls leading to an error.",
+                "examples": [
+                    {
+                        "value": [
+                            {
+                                "file": "/Users/example/Sites/moodle/lib/classes/router/schema/objects/array_of_strings.php",
+                                "line": 48,
+                                "function": "validate_param",
+                                "args": [
+                                    "string",
+                                    "int",
+                                    false,
+                                    "The value 'string' was not of type string."
+                                ]
+                            },
+                            {
+                                "file": "/Users/example/Sites/moodle/lib/classes/router/schema/objects/schema_object.php",
+                                "line": 85,
+                                "function": "validate_data",
+                                "class": "core\\router\\schema\\objects\\array_of_strings",
+                                "type": "->",
+                                "args": [
+                                    {
+                                        "additionalProp1": "string",
+                                        "additionalProp2": "string",
+                                        "additionalProp3": "string"
+                                    }
+                                ]
+                            },
+                            {
+                                "file": "/Users/example/Sites/moodle/lib/classes/router/route.php",
+                                "line": 264,
+                                "function": "validate_data",
+                                "class": "core\\router\\schema\\objects\\schema_object",
+                                "type": "->",
+                                "args": [
+                                    {
+                                        "preferences": {
+                                            "additionalProp1": "string",
+                                            "additionalProp2": "string",
+                                            "additionalProp3": "string"
+                                        }
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ],
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "file": {
+                            "type": "string"
+                        },
+                        "line": {
+                            "type": "integer"
+                        },
+                        "function": {
+                            "type": "string"
+                        },
+                        "args": {
+                            "type": "object",
+                            "additionalProperties": true
+                        },
+                        "class": {
+                            "type": "string"
+                        },
+                        "type": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "ValidationProblem": {
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "status",
+                            "code",
+                            "details"
+                        ],
+                        "properties": {
+                            "status": {
+                                "type": "integer",
+                                "const": 422
+                            },
+                            "code": {
+                                "type": "string",
+                                "const": "validationerror"
+                            },
+                            "details": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "required": [
+                                        "field",
+                                        "code",
+                                        "message"
+                                    ],
+                                    "properties": {
+                                        "field": {
+                                            "type": "string",
+                                            "description": "Request-field path using camelCase API names, with dotted nesting and zero-based array indexes, for example `name`, `scopes.0` or `redirectUris.1`."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "pattern": "^[a-z][a-z0-9]*$",
+                                            "description": "Stable, non-localised validation identifier. Codes used by these endpoints: `required`, `maxlength`, `invalidvalue`, `duplicate`, `notallowed`, `invalidscope`, `invalidredirecturi`, `unknownfield`, `readonlyfield`, `incompatibleoptions`."
+                                        },
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Human-readable explanation, which may be translated. Do not echo secrets."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ],
+                "description": "Well-formed input failed validation. Collect independent errors where practical, without guaranteeing an exhaustive list. Never echo client secrets."
+            },
+            "ClientConflictProblem": {
+                "description": "The client's current state prevents the operation. Nothing is changed.",
+                "x-implementation-status": "proposed",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "status",
+                            "code"
+                        ],
+                        "properties": {
+                            "status": {
+                                "type": "integer",
+                                "const": 409
+                            },
+                            "code": {
+                                "type": "string",
+                                "enum": [
+                                    "clientnotdisabled",
+                                    "clientdisabled",
+                                    "clientnotconfidential",
+                                    "secretlimitreached"
+                                ],
+                                "description": "`clientnotdisabled`: the client must be disabled before it can be deleted. `clientdisabled`: a disabled client cannot be issued a secret. `clientnotconfidential`: public clients cannot have secrets. `secretlimitreached`: the client already has two active secrets."
+                            }
+                        }
+                    }
+                ]
+            },
+            "LegacySecretRecord": {
+                "description": "A secret as the 5.3 route returns it: an `oauth2_server_client_secrets` record with database field names, Unix timestamps, and every value encoded as a string, as the database layer returns it. The `secret` hash is no longer included. Deprecated: use `Secret`.",
+                "type": "object",
+                "deprecated": true,
+                "x-implementation-status": "proposed",
+                "additionalProperties": false,
+                "required": [
+                    "id",
+                    "clientidentifier",
+                    "expirytime",
+                    "revoked",
+                    "timecreated",
+                    "lastaccessed",
+                    "lastexpirynotification",
+                    "expiryprocessed"
+                ],
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "pattern": "^[0-9]+$",
+                        "description": "The secret's numeric id. The same value as its key."
+                    },
+                    "clientidentifier": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{32}$",
+                        "description": "The owning client's `clientIdentifier`."
+                    },
+                    "expirytime": {
+                        "type": "string",
+                        "pattern": "^[0-9]+$",
+                        "description": "When the secret expires, as a Unix timestamp."
+                    },
+                    "revoked": {
+                        "type": "string",
+                        "enum": [
+                            "0",
+                            "1"
+                        ],
+                        "description": "`1` if the secret has been revoked, otherwise `0`."
+                    },
+                    "timecreated": {
+                        "type": "string",
+                        "pattern": "^[0-9]+$",
+                        "description": "When the secret was created, as a Unix timestamp."
+                    },
+                    "lastaccessed": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[0-9]+$",
+                        "description": "When the client last authenticated with this secret, as a Unix timestamp, or null if it never has."
+                    },
+                    "lastexpirynotification": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[0-9]+$",
+                        "description": "When the last expiry notice for this secret was sent, as a Unix timestamp, or null if none has been."
+                    },
+                    "expiryprocessed": {
+                        "type": "string",
+                        "enum": [
+                            "0",
+                            "1"
+                        ],
+                        "description": "`1` once the secret's expiry has been processed, otherwise `0`."
+                    }
+                }
+            },
+            "ResourceBusyProblem": {
+                "description": "The resource is locked by another request. Nothing is changed.",
+                "x-implementation-status": "proposed",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "status",
+                            "code"
+                        ],
+                        "properties": {
+                            "status": {
+                                "type": "integer",
+                                "const": 503
+                            },
+                            "code": {
+                                "type": "string",
+                                "const": "resourcebusy",
+                                "description": "`resourcebusy`: another request is changing the same resource, and its lock could not be taken in time."
+                            }
+                        }
+                    }
+                ]
+            }
+        },
+        "responses": {
+            "Unauthenticated": {
+                "description": "Authentication is required.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                        }
+                    }
+                }
+            },
+            "Forbidden": {
+                "description": "The caller lacks the required token scope or the `moodle/site:manageoauth2clients` capability in the system context.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                        }
+                    }
+                }
+            },
+            "core--router--response--invalid_parameter_response": {
+                "description": "Bad Request",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "type": "integer"
+                                },
+                                "detail": {
+                                    "type": "string"
+                                },
+                                "instance": {
+                                    "type": "string"
+                                },
+                                "errorcode": {
+                                    "type": "integer"
+                                },
+                                "message": {
+                                    "type": "string"
+                                },
+                                "stacktrace": {
+                                    "$ref": "#/components/schemas/core--router--schema--objects--stacktrace"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "core--router--response--not_found_response": {
+                "description": "Not Found",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "type": {
+                                    "type": "string"
+                                },
+                                "title": {
+                                    "type": "string"
+                                },
+                                "status": {
+                                    "type": "integer"
+                                },
+                                "detail": {
+                                    "type": "string"
+                                },
+                                "instance": {
+                                    "type": "string"
+                                },
+                                "errorcode": {
+                                    "type": "integer"
+                                },
+                                "message": {
+                                    "type": "string"
+                                },
+                                "stacktrace": {
+                                    "$ref": "#/components/schemas/core--router--schema--objects--stacktrace"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "core--router--response--not_modified_response": {
+                "description": "Not Modified"
+            },
+            "core--router--response--precondition_failed_response": {
+                "description": "Precondition Failed",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                        }
+                    }
+                }
+            },
+            "ValidationFailure": {
+                "description": "Well-formed input failed field validation: missing required, unknown or read-only fields, invalid values, or values that the client's type or grant types do not allow. Permission failures use `403`; state conflicts use `409`. Nothing is changed.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ValidationProblem"
+                        },
+                        "examples": {
+                            "missingRedirectUri": {
+                                "summary": "authorization_code without a redirect URI",
+                                "description": "A field-level code remains stable even when the human-readable message is translated.",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Unprocessable Content",
+                                    "status": 422,
+                                    "code": "validationerror",
+                                    "detail": "Some fields are invalid.",
+                                    "details": [
+                                        {
+                                            "field": "redirectUris",
+                                            "code": "required",
+                                            "message": "Clients with the authorization_code grant need at least one redirect URI."
+                                        },
+                                        {
+                                            "field": "scopes.1",
+                                            "code": "invalidscope",
+                                            "message": "core_user:user:everything is not a registered scope."
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ClientNotDisabled": {
+                "description": "The client is active. Disable it before deleting it. Nothing is deleted.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ClientConflictProblem"
+                        },
+                        "examples": {
+                            "clientNotDisabled": {
+                                "summary": "The client is still active",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "code": "clientnotdisabled",
+                                    "detail": "The OAuth 2 client must be disabled before it can be permanently deleted."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "SecretNotIssued": {
+                "description": "No secret was created. `clientdisabled`: the client is disabled; reactivate it first. `clientnotconfidential`: the client is public. `secretlimitreached`: the client already has two active secrets; revoke one first.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ClientConflictProblem"
+                        },
+                        "examples": {
+                            "clientDisabled": {
+                                "summary": "The client is disabled",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "code": "clientdisabled",
+                                    "detail": "The OAuth 2 client is disabled, so it cannot be issued a secret. Reactivate it first."
+                                }
+                            },
+                            "clientNotConfidential": {
+                                "summary": "The client is public",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "code": "clientnotconfidential",
+                                    "detail": "The OAuth 2 client is a public client, so it cannot be issued a secret."
+                                }
+                            },
+                            "secretLimitReached": {
+                                "summary": "The client already has two active secrets",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "code": "secretlimitreached",
+                                    "detail": "This OAuth 2 client already has the maximum of 2 active secrets. Revoke one of them before generating another."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ResourceBusy": {
+                "description": "Another request is changing this client, and the per-client lock could not be taken within a few seconds. Nothing is changed. Retry after the `Retry-After` delay.",
+                "headers": {
+                    "Retry-After": {
+                        "required": true,
+                        "description": "Seconds before another request should be attempted.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        },
+                        "example": 2
+                    }
+                },
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ResourceBusyProblem"
+                        },
+                        "examples": {
+                            "resourceBusy": {
+                                "summary": "Another request holds the client's lock",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Service Unavailable",
+                                    "status": 503,
+                                    "code": "resourcebusy",
+                                    "detail": "Another request is changing this OAuth2 client. Try again shortly."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "parameters": {
+            "clientId": {
+                "name": "clientId",
+                "in": "path",
+                "required": true,
+                "description": "The client, as either its numeric id, for example `54`, or `identifier:` followed by its 32-character `clientIdentifier`.",
+                "schema": {
+                    "type": "string",
+                    "pattern": "^([1-9][0-9]*|identifier:[0-9a-f]{32})$"
+                },
+                "examples": {
+                    "A client specified by its id": {
+                        "value": "54"
+                    },
+                    "A client specified by its client identifier": {
+                        "value": "identifier:8f14e45fceea167a5a36dedd4bea2543"
+                    }
+                }
+            },
+            "secretId": {
+                "name": "secretId",
+                "in": "path",
+                "required": true,
+                "description": "The secret's numeric id. It must belong to the client in the path.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1
+                },
+                "examples": {
+                    "A secret id": {
+                        "value": 108
+                    }
+                }
+            },
+            "core--router--parameters--query_page": {
+                "name": "page",
+                "in": "query",
+                "description": "The page of results to return, starting at 1.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1
+                }
+            },
+            "core--router--parameters--query_pagesize": {
+                "name": "pageSize",
+                "in": "query",
+                "description": "The number of results per page. Maximum 100.",
+                "schema": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 100,
+                    "default": 25
+                }
+            },
+            "core--router--schema--parameters--if_none_match": {
+                "description": "An optional ETag, as previously returned by this resource. Include the literal double quotes, for example `\"abc123\"`. If it matches the current ETag, an empty 304 Not Modified response is returned.",
+                "name": "If-None-Match",
+                "in": "header",
+                "schema": {
+                    "type": "string"
+                }
+            }
+        },
+        "headers": {
+            "NoStore": {
+                "description": "Prevents storage of the response, which contains a plain-text client secret.",
+                "required": true,
+                "schema": {
+                    "type": "string",
+                    "const": "no-store"
+                }
+            },
+            "core--router--schema--parameters--etag": {
+                "description": "The entity-tag of this representation. Preserve the double quotes when sending it in an If-Match or If-None-Match request header.",
+                "required": true,
+                "schema": {
+                    "type": "string"
+                },
+                "example": "\"0123456789abcdef0123456789abcdef01234567\""
+            }
+        },
+        "securitySchemes": {
+            "oauth2": {
+                "type": "oauth2",
+                "flows": {
+                    "authorizationCode": {
+                        "authorizationUrl": "https://moodle.example.com/oauth2/authorize",
+                        "tokenUrl": "https://moodle.example.com/oauth2/token",
+                        "scopes": {
+                            "core_admin:config:read": "Allows reading and viewing of site-wide configuration settings without modifying them.",
+                            "core_admin:config:write": "Allows modification of site configuration settings.",
+                            "core_course:course:backup": "Allows creation of course backups for backup and restore purposes.",
+                            "core_course:course:content:delete": "Allows permanent deletion of content within course activities and resources.",
+                            "core_course:course:content:read": "Allows access to view content within course activities and resources.",
+                            "core_course:course:content:write": "Allows access to create and modify content within course activities and resources.",
+                            "core_course:course:delete": "Allows permanent deletion of courses and course categories.",
+                            "core_course:course:read": "Allows read-only access to the course and course category catalog across the site including related metadata.",
+                            "core_course:course:restore": "Allows access to restore courses from backups.",
+                            "core_course:course:structure:delete": "Allows access to delete course structure entities like course sections, activities, and resources.",
+                            "core_course:course:structure:read": "Allows read-only access to course structure (sections, activities, and resources)",
+                            "core_course:course:structure:write": "Allows access to create and modify course structure entities like sections, activities, and resources.",
+                            "core_course:course:write": "Allows creation of courses and course categories, as well as updating existing course and category metadata and related settings.",
+                            "core_enrol:enrolment:delete": "Allows unenrolment of users from the course, removal of enrolment methods, and removal of role assignments.",
+                            "core_enrol:enrolment:read": "Allows read-only access to retrieve lists of enrolled users, active enrolment methods, role assignments, and enrolment statuses.",
+                            "core_enrol:enrolment:write": "Allows access to enrol users to courses, change enrolment methods, and change role assignments.",
+                            "core_grades:grade:read": "Allows read-only access to the gradebook including grades, grade items, grade categories and feedback comments.",
+                            "core_grades:grade:read:self": "Allows read-only access to the current user's own gradebook including grades, grade items, grade categories and feedback comments.",
+                            "core_grades:grade:write": "Allows access to create and update grade items, categories, and feedback comments, as well as override student grades.",
+                            "core_user:user:create": "Allows access to create user accounts and related data.",
+                            "core_user:user:delete": "Allows the site-wide deletion of user accounts and related data.",
+                            "core_user:user:read": "Allows site-wide read-only access to any user account and related data, including user profile information and user preferences.",
+                            "core_user:user:read:self": "Allows read-only access to the current user's own account and related data, including user profile and user preferences.",
+                            "core_user:user:update": "Allows site-wide updates to user accounts and related data, including user profile and user preferences.",
+                            "core_user:user:update:self": "Allows update to the current user's own account and related data, including user profile and user preferences."
+                        }
+                    }
+                },
+                "description": "Moodle's OAuth2 authorisation server. The URLs shown are for the example site. On a real site they resolve under its wwwroot, as `{wwwroot}/oauth2/authorize` and `{wwwroot}/oauth2/token`, with `/r.php/` before `oauth2` on sites where the router is not configured. `core\\router\\schema\\specification` writes these as full URLs for each site, so a site's own generated specification contains its real URLs. OpenAPI flow URLs cannot use server variables, so the example host does not change with `wwwroot`. Consumers of the downloadable specification must either use their site's generated specification, or override both `authorizationUrl` and `tokenUrl`."
+            },
+            "api_key": {
+                "type": "apiKey",
+                "name": "api_key",
+                "in": "header"
+            },
+            "cookie": {
+                "type": "apiKey",
+                "name": "MoodleSession",
+                "in": "cookie"
+            }
+        }
+    }
+}

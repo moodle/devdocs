@@ -238,6 +238,21 @@ const config = {
                 },
             },
         ],
+        [
+            'docusaurus-plugin-openapi-docs',
+            {
+                id: 'restapi-oauth2-clients-openapi',
+                docsPluginId: 'general',
+                config: {
+                    marketplace: {
+                        specPath: 'static/projects/restapi/oauth2-clients/openapi.json',
+                        outputDir: 'general/projects/restapi/oauth2-clients/openapi',
+                        hideSendButton: true,
+                        showInfoPage: false,
+                    },
+                },
+            },
+        ],
 
         // This is the GA-4 tag for all Moodle properties.
         [

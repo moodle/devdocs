@@ -31,6 +31,29 @@
                     ],
                     "isCollection": true,
                     "hasOpenApi": true
+                },
+                "oauth2-clients": {
+                    "title": "OAuth2 Client Endpoints",
+                    "status": "Pending",
+                    "owners": [
+                        {
+                            "name": "Adrian Greeve",
+                            "githubUsername": "abgreeve"
+                        }
+                    ],
+                    "discussionLinks": [],
+                    "issueLinks": [
+                        {
+                            "link": "https://moodle.atlassian.net/browse/MDL-90652",
+                            "title": "MDL-90652"
+                        },
+                        {
+                            "link": "https://moodle.atlassian.net/browse/MDL-90653",
+                            "title": "MDL-90653"
+                        }
+                    ],
+                    "isCollection": true,
+                    "hasOpenApi": true
                 }
             }
         },

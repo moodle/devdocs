@@ -270,6 +270,7 @@ module.exports = {
     ignores: [
         'general/community/plugincontribution/marketplace-api/**',
         'general/projects/restapi/users/openapi/**',
+        'general/projects/restapi/oauth2-clients/openapi/**',
     ],
     customRules: [
         path.join(__dirname, '.markdownlint/no-directional-quotation-marks'),
