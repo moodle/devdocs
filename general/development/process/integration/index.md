@@ -1,20 +1,20 @@
 ---
-title: Integration review
-description: All the information related to the integration review process during the Moodle development.
+title: Merge review
+description: All the information related to the merge review process during Moodle development.
 tags:
   - Processes
   - Core development
   - Integration
+  - Merge review
 sidebar_position: 4
 ---
 
 ## Purpose {/* #purpose */}
 
-The purpose of the integration review is to:
+The purpose of the merge review is to:
 
 - Ensure consistent quality across the codebase
-- Ensure that pedagogical aims of Moodle are at the forefront of any change
-- Take into consideration the holistic view of moodle, looking at the impact beyond where the - original developer was focused
+- Take into consideration the holistic view of moodle, looking at the impact beyond where the original developer was focused
 - Provide guidance and feedback to developers, helping them learn and improve
 - Consider **other perspectives** of other users perhaps not considered by original developers e.g.
   - Teachers
@@ -24,6 +24,8 @@ The purpose of the integration review is to:
   - Third-party developers
 
 ## Integration Principles {/* #integration-principles */}
+
+These principles apply to every merge review, whether it is performed by a merge reviewer or an integrator.
 
 Integration (non-technical but philosophical) principles (4-5 words determining if something has to be integrated/backported or no):
 
@@ -36,14 +38,39 @@ Integration (non-technical but philosophical) principles (4-5 words determining 
 
 If all the principles are fulfilled, the answer for "should I integrate this?" is, "yes, please!" (apart from technical findings, of course, that can lead to the issue being not integrated/reopened at last, these principles are 100% philosophical)
 
-## Component lead review process {/* #component-lead-review-process */}
+## Roles in merge review {/* #component-lead-review-process */}
 
-Please see the [Component Lead Review](./clr.md) documentation for further information on the CLR process.
+Merge review is the final code review before a change is pushed to the integration branch. It is performed by:
 
-## Integration Review Process {/* #integration-review-process */}
+- **Merge reviewers**, who carry out the review. When a merge reviewer accepts an issue, it moves to `Waiting for push`.
+- **Integrators**, who carry out the review and can also push the change to the integration branch themselves.
 
-1. Run automated pre-checks against the continuous integration server. (In future this can be automated and also moved into a publicly
-accessible domain.)
+Both follow the same principles, process and workflow described on this page.
+
+## Merge review workflow {/* #merge-review-workflow */}
+
+| Status | Meaning |
+| --- | --- |
+| `Waiting for merge review` | The issue has been submitted and is queued for review |
+| `Merge review in progress` | A merge reviewer or integrator is reviewing the issue |
+| `Waiting for feedback` | The assignee needs to answer questions or make changes |
+| `Waiting for push` | The issue has been accepted by a merge reviewer and is waiting for an integrator to push it |
+
+1. The assignee (or a user with permission) selects **Submit for merge review** from `Open`, `Reopened`, `Development in progress`, `Waiting for peer review` or `Peer review in progress`.
+2. A merge reviewer or integrator selects **Start review**. **Stop review** returns the issue to the queue.
+3. The reviewer ends the review with one of:
+    - **Accept issue**: moves the issue to `Waiting for push`
+    - **Mark as integrated** (integrators only): pushes the change straight to the integration branch
+    - **Provide feedback**: moves the issue to `Waiting for feedback`
+    - **Fail review**: moves the issue to `Reopened`
+4. From `Waiting for feedback`, the assignee selects **Feedback provided** to return the issue to `Merge review in progress`.
+5. From `Waiting for push`, an integrator pushes the change. Security issues use **Mark as security merged**, which moves them to `Waiting for security testing`.
+
+Issues waiting for merge review can also be closed or triaged directly. **Reopen issue** is limited to the assignee, merge reviewers and integrators.
+
+## Merge review process {/* #integration-review-process */}
+
+1. Check the results of the automated pre-checks run on the continuous integration server.
 2. Final code review, much like the peer review, except that this is the final check. To include
    1. Takes place in-situ (integrated) to examine the impact to other integrated issues
    2. Checking against the coding guidelines - syntax/whitespace
@@ -63,8 +90,10 @@ the site (like Quiz or Lesson)
 8. For fundamental changes, check that a thread has been started in an appropriate forum, and other Moodlers, given enough time to
 comment.
 9. Tests - must be written to guide tester to verify the fix is working.
-   1. Unit test - very much preferred if applicable
-   2. at end of Wednesday, ensure testing is going to complete as expected. else take other actions (speak to test manager)
+   1. Manual tests should adhere to the [testing guidelines](../testing/guide.md)
+   2. Unit test - very much preferred if applicable
+   3. Behat tests - preferred if relevant
+   4. at end of Wednesday, integrators ensure testing is going to complete as expected. else take other actions (speak to test manager)
 10. Performance - we have to look at maintaining optimum code here, as far as simple patches that can affect performance. (simple
 optimisations)
 11. Scalability - if main only - we're looking far future, stable branches may not be lucky to get such improvements.
@@ -78,20 +107,21 @@ optimisations)
 15. [Tracker issue versions](https://docs.moodle.org/dev/Tracker_issue_versions) review. Particularly:
     1. Fixed Version after integration - is the versions that the issue is patched for. (A rule here: ["or stables or main"](https://docs.moodle.org/dev/Tracker_issue_versions#Some_general_and_simple_rules)).
     2. Remove any `Must fix for X.Y` version once the issue is integrated.
-16. Whenever any of the points above or any other detail require extra information or action to be done by the assignee, and the integrator
+16. Whenever any of the points above or any other detail require extra information or action to be done by the assignee, and the merge reviewer
 considers that they can be fixed without needing to discard/reopen, the issue will be sent to `Waiting for feedback` with all the details to
-complete. Once everything has been fulfilled, always within a reasonable amount of time (still to decide), the issue will be sent back to
-integration by the assignee.
-17. Assign the tester.
+complete. Once everything has been fulfilled, always within a reasonable amount of time (still to decide), the issue will be returned to
+merge review by the assignee using **Feedback provided**.
+17. When all points are addressed, select **Accept issue** (merge reviewers), or push the change directly using **Mark as integrated** (integrators).
+18. When pushing, the integrator assigns the tester.
     1. Don't forget to update the weight in the testers sheet
 
 ## Schedule {/* #schedule */}
 
 ### In normal periods {/* #in-normal-periods */}
 
-The integrators adhere to the following schedule: (links here should convert the times into your local timezone)
+Merge reviews can take place at any time. Integrators push accepted changes to the integration branch and run testing on the following schedule: (links here should convert the times into your local timezone)
 
-All the flow of issues to current integration is automatically controlled by the [Manage queues on normal job](https://ci.moodle.org/view/Tracker/job/TR%20-%20Manage%20queues%20on%20normal/) that keeps the current queue fed with issues, moves important ones and prioritises long awaiting issues. Issues are picked in strict integration order.
+All the flow of issues to current integration is automatically controlled by the [Manage queues on normal job](https://ci.moodle.org/view/Tracker/job/TR%20-%20Manage%20queues%20on%20normal/) that keeps the current queue fed with issues waiting for merge review, moves important ones and prioritises long awaiting issues. Issues are picked in strict integration order.
 
 - Monday to Thursday until [12:00 (UTC+8)](http://time.unitarium.com/utc/4): Integration and [Testing](../testing/integrated-issues.md#the-testing-process) happen. Note that 24h before the cutoff it's possible to pick issues out of order towards queues reduction.
 - Thursday after 12:00 (UTC+8): Integrators duties during this time are to monitor, facilitate and 'problem solve' the testing process.
@@ -102,13 +132,13 @@ Note that under the strict schedule above, it is specially important **to be as 
 
 ### During continuous integration/Freeze/QA period {/* #during-continuous-integrationfreezeqa-period */}
 
-During the continuous integration period (last 7 weeks before release) the integration team are continuously focused on producing regular builds of main to facilitate QA and fast fixes to issues identified.
+During the continuous integration period (last 7 weeks before release) integrators are continuously focused on producing regular builds of main to facilitate QA and fast fixes to issues identified.
 
 Throughout:
 
 - Issues are picked on a one by one basis, prioritising [QA blockers](../testing/qa.md#resetting-tests) and main regressions (MUST FIX) issues.
 - After freeze (usually 5 weeks before release) any non bug fix issues are given the `integration_held` label and are explicitly not picked for integration. Still, anybody is able to add a reasoned `unhold_requested` label to those issues in order to get them unblocked by the development managers. Note this does not guarantee the issue to land before release, but just gives it a chance to be integrated like any other issue.
-- Also, coming together with freeze, all the flow of issues to current integration is automatically controlled by the [Manage queues on continuous](https://ci.moodle.org/view/Tracker/job/TR%20-%20Manage%20queues%20on%20continuous/) job that keeps the current queue fed with issues, moves important ones, holds new features and other niceties. Issues are picked in strict integration order.
+- Also, coming together with freeze, all the flow of issues to current integration is automatically controlled by the [Manage queues on continuous](https://ci.moodle.org/view/Tracker/job/TR%20-%20Manage%20queues%20on%20continuous/) job that keeps the current queue fed with issues waiting for merge review, moves important ones, holds new features and other niceties. Issues are picked in strict integration order.
 - Our goal is to achieve 'release-ability' throughout, so we stop integrating to ensure a release happens
 
 So, basically, once under **the whole continuous integration period**, we do organise work as follows:
@@ -140,7 +170,7 @@ Along this period we always release as many stable weeklies, both supported (alw
 
 ### On-sync period {/* #on-sync-period */}
 
-Immediately after a major release and for a short period (right now, 2 weeks, matching 1st HQ sprint duration), the integration team is under the named on-sync period.
+Immediately after a major release and for a short period (right now, 2 weeks, matching 1st HQ sprint duration), integrators work under the named on-sync period.
 
 At all effects, it's a normal period (see above), and weeklies are produced for supported stable branches and also for main. But with one important rule/goal:
 
@@ -156,15 +186,15 @@ Last, but not less important, a second goal for this on-sync period is:
 - The **environmental requirements for next major version** [must be agreed and resolved so they can land to main](./release#2-weeks-after) early in the process, remaining defined and stable over the next, 6 months of, development cycle.
 As part of the standard [Moodle release process](./release), at the beginning of the on-sync period, we "unhold" all bugs that were held during the last week before the release because they were unrelated to the release. At the end of the onsync period we "unhold" all new features that were submitted after the code freeze for the the release.
 
-## Fixing issues identified during integration review/ testing {/* #fixing-issues-identified-during-integration-review-testing */}
+## Fixing issues identified during merge review / testing {/* #fixing-issues-identified-during-integration-review-testing */}
 
 When a branch has been merged by an integrator, it is important that you do not modify the existing history of your branch (e.g. by amending or squashing your commits) and instead add new commits on top. If you modify the history of your branch, it makes it extremely difficult for the integrator to merge your changes (and see the differences).
 
-As a general rule, this means that if your issue has entered the 'in integration review' stage of the development process, please only add new commits on top of your existing commits. There are circumstances when your issue will be 'in integration review' but not merged (and thus possible to squash changes) but if in any doubt, please add new commits and ask the integrator to squash your changes for you.
+As a general rule, this means that if your issue has entered the `Merge review in progress` status of the development process, please only add new commits on top of your existing commits. There are circumstances when your issue will be in `Merge review in progress` but not merged (and thus possible to squash changes) but if in any doubt, please add new commits and ask the merge reviewer or integrator to squash your changes for you.
 
 ## Commit squashing {/* #commit-squashing */}
 
-The Integration team will sometimes recommend squashing commits when things do not look natural (and may offer to do this for you), especially when there are "fix-commits" in the history happening before integration. You will not be forced to squash your changes because our policy is: *"If you want your history of commits to look like bad, it's your history."*.
+Merge reviewers and integrators will sometimes recommend squashing commits when things do not look natural (and may offer to do this for you), especially when there are "fix-commits" in the history happening before integration. You will not be forced to squash your changes because our policy is: *"If you want your history of commits to look like bad, it's your history."*.
 
 :::tip
 
@@ -172,9 +202,9 @@ You should pay close attention to [Git_commits](../../policies/codingstyle/index
 
 :::
 
-## Integration tooling {/* #integration-tooling */}
+## Merge review tooling {/* #integration-tooling */}
 
-Typically during the integration process no additional tooling is required, however the [`moodle-userscripts`](https://github.com/HuongNV13/moodle-userscripts) TamperMonkey scripts are a great way of generating the commands typically used during final code review.
+Typically during the merge review process no additional tooling is required, however the [`moodle-userscripts`](https://github.com/HuongNV13/moodle-userscripts) TamperMonkey scripts are a great way of generating the commands typically used during final code review.
 
 :::danger[Considerations for your code review repository]
 

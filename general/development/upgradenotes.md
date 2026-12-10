@@ -77,7 +77,7 @@ If a component has an old copy of this file, this will be removed before any new
 
 :::note
 
-These files are ignored by git and you do not need to check them in with your code. The Integration team will generate the weekly upgrade notes.
+These files are ignored by git and you do not need to check them in with your code. Integrators will generate the weekly upgrade notes.
 
 :::
 
@@ -85,7 +85,7 @@ These files are ignored by git and you do not need to check them in with your co
 
 :::tip
 
-In typical development you will only ever need to create a new upgrade note. As part of the weekly integration cycle, and the release processes for both Minor and Major releases, the integration team will generate the markdown-formatted upgrade notes.
+In typical development you will only ever need to create a new upgrade note. As part of the weekly integration cycle, and the release processes for both Minor and Major releases, integrators will generate the markdown-formatted upgrade notes.
 
 :::
 
