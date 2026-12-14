@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Moodle LMS",
-        "description": "User REST API planning contract. List and retrieve users are aligned with MDL-90234-main; other operations remain proposals.",
+        "description": "User REST API planning contract. List and retrieve users are aligned with MDL-90234-main, and create with MDL-90240; other operations remain proposals.",
         "summary": "Moodle LMS REST API",
         "license": {
             "name": "GNU GPL v3 or later",
@@ -277,7 +277,7 @@
                 "tags": [
                     "core_user"
                 ],
-                "x-implementation-status": "proposed",
+                "x-implementation-status": "implemented-in-MDL-90240",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -331,8 +331,7 @@
                                         "profile": {
                                             "city": "Perth",
                                             "country": "AU",
-                                            "description": "<p>New student</p>",
-                                            "descriptionFormat": 1
+                                            "description": "<p>New student</p>"
                                         }
                                     }
                                 },
@@ -383,10 +382,10 @@
                         "$ref": "#/components/responses/Forbidden"
                     },
                     "409": {
-                        "$ref": "#/components/responses/UniquenessConflict"
+                        "$ref": "#/components/responses/FieldErrorsConflict"
                     },
                     "422": {
-                        "$ref": "#/components/responses/ValidationFailure"
+                        "$ref": "#/components/responses/FieldErrorsValidationFailure"
                     }
                 },
                 "security": [
@@ -587,7 +586,6 @@
                     },
                     {
                         "cookie": []
-
                     }
                 ],
                 "x-implementation-status": "implemented-in-MDL-90234-main"
@@ -852,7 +850,7 @@
             "UserCreation": {
                 "description": "Request to create a new user account.",
                 "type": "object",
-                "x-implementation-status": "proposed",
+                "x-implementation-status": "implemented-in-MDL-90240",
                 "additionalProperties": false,
                 "required": [
                     "username",
@@ -881,6 +879,23 @@
                         "format": "email",
                         "description": "Must be unique where required by site policy."
                     },
+                    "mailFormat": {
+                        "type": "integer",
+                        "enum": [
+                            0,
+                            1
+                        ],
+                        "description": "Email format preference: 0 for plain text, 1 for HTML."
+                    },
+                    "mailDisplay": {
+                        "type": "integer",
+                        "enum": [
+                            0,
+                            1,
+                            2
+                        ],
+                        "description": "Email visibility preference: 0 for hidden, 1 for everyone, 2 for course members."
+                    },
                     "idnumber": {
                         "type": "string",
                         "description": "Account identifier, following existing validation without a new uniqueness guarantee."
@@ -899,11 +914,13 @@
                     },
                     "confirmed": {
                         "type": "boolean",
-                        "description": "Account confirmation, not universal email verification. Omission uses normal provisioning defaults."
+                        "description": "Account confirmation, not universal email verification. Omission uses normal provisioning defaults.",
+                        "default": true
                     },
                     "suspended": {
                         "type": "boolean",
-                        "description": "Initial suspension state. Omission uses normal provisioning defaults."
+                        "description": "Initial suspension state. Omission uses normal provisioning defaults.",
+                        "default": false
                     },
                     "profileImageAlt": {
                         "type": "string",
@@ -945,34 +962,37 @@
                         "type": "string",
                         "description": "Installed calendar type plugin name, such as gregorian. Omission uses normal site defaults; an empty preference follows the site calendar."
                     },
-                    "city": {
-                        "type": "string"
-                    },
-                    "country": {
-                        "type": "string",
-                        "description": "ISO 3166-1 alpha-2 country code, or empty."
-                    },
-                    "institution": {
-                        "type": "string"
-                    },
-                    "department": {
-                        "type": "string"
-                    },
-                    "phone": {
-                        "type": "string"
-                    },
-                    "mobilePhone": {
-                        "type": "string"
-                    },
-                    "address": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "descriptionFormat": {
-                        "type": "integer",
-                        "description": "Moodle content format for the supplied description; validated against supported FORMAT_* values."
+                    "profile": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "Standard user profile fields.",
+                        "properties": {
+                            "city": {
+                                "type": "string"
+                            },
+                            "country": {
+                                "type": "string",
+                                "description": "ISO 3166-1 alpha-2 country code, or empty."
+                            },
+                            "institution": {
+                                "type": "string"
+                            },
+                            "department": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string"
+                            },
+                            "mobilePhone": {
+                                "type": "string"
+                            },
+                            "address": {
+                                "type": "string"
+                            },
+                            "description": {
+                                "type": "string"
+                            }
+                        }
                     }
                 },
                 "allOf": [
@@ -1039,7 +1059,7 @@
             "UserCreationReceipt": {
                 "description": "The receipt returned after successfully creating a new user account.",
                 "type": "object",
-                "x-implementation-status": "proposed",
+                "x-implementation-status": "implemented-in-MDL-90240",
                 "additionalProperties": false,
                 "required": [
                     "id",
@@ -1099,6 +1119,14 @@
                     },
                     "email": {
                         "type": "string"
+                    },
+                    "mailFormat": {
+                        "type": "integer",
+                        "description": "Email format preference: 0 for plain text, 1 for HTML. Subject to user-field visibility."
+                    },
+                    "mailDisplay": {
+                        "type": "integer",
+                        "description": "Email visibility preference: 0 for hidden, 1 for everyone, 2 for course members. Subject to user-field visibility."
                     },
                     "city": {
                         "type": "string"
@@ -1561,6 +1589,50 @@
                         }
                     }
                 ]
+            },
+            "FieldErrorsProblem": {
+                "description": "RFC 9457 problem details listing every field-level problem found, each pointing at its request field.",
+                "allOf": [
+                    {
+                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                    },
+                    {
+                        "type": "object",
+                        "required": [
+                            "status",
+                            "errors"
+                        ],
+                        "properties": {
+                            "errors": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "required": [
+                                        "pointer",
+                                        "code",
+                                        "detail"
+                                    ],
+                                    "properties": {
+                                        "pointer": {
+                                            "type": "string",
+                                            "description": "A JSON Pointer, in URI fragment form, to the request member, for example `#/email` or `#/profile/city`."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "pattern": "^[a-zA-Z0-9]*$",
+                                            "description": "A stable, non-localised problem code, for example `missingfield`, `unknownfield`, `invalidvalue`, `passwordconflict`, `usernameexists` or `emailexists`."
+                                        },
+                                        "detail": {
+                                            "type": "string",
+                                            "description": "A human-readable explanation, which may be translated. Passwords are never echoed."
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ]
             }
         },
         "responses": {
@@ -1579,7 +1651,7 @@
                 "content": {
                     "application/problem+json": {
                         "schema": {
-                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                            "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
                         }
                     }
                 }
@@ -1599,7 +1671,7 @@
                 "content": {
                     "application/problem+json": {
                         "schema": {
-                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                            "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
                         }
                     }
                 }
@@ -1736,6 +1808,78 @@
                                     "status": 409,
                                     "code": "usernameexists",
                                     "detail": "The username is already in use."
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "FieldErrorsValidationFailure": {
+                "description": "Well-formed input failed validation: missing required, unknown or read-only fields, invalid values, policy failures or incompatible options. Every problem found is listed in `errors`. Permission failures use `403`; uniqueness conflicts use `409`.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/FieldErrorsProblem"
+                        },
+                        "examples": {
+                            "missingAndUnknownFields": {
+                                "summary": "A missing required field and an unknown field",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Unprocessable Entity",
+                                    "status": 422,
+                                    "detail": "The request contains invalid values.",
+                                    "instance": "/api/rest/v2/user/users",
+                                    "message": "The request contains invalid values.",
+                                    "errorcode": "unprocessableentity",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/email",
+                                            "code": "missingfield",
+                                            "detail": "Field \"email\" is missing"
+                                        },
+                                        {
+                                            "pointer": "#/customFields",
+                                            "code": "unknownfield",
+                                            "detail": "Field \"customFields\" is not recognised"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "FieldErrorsConflict": {
+                "description": "The username, or the email address where site policy requires unique addresses, is already in use. Each conflicting field is listed in `errors`. No account is created.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/FieldErrorsProblem"
+                        },
+                        "examples": {
+                            "usernameAndEmailExist": {
+                                "summary": "Username and email address already in use",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/user/users",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/username",
+                                            "code": "usernameexists",
+                                            "detail": "This username already exists, choose another"
+                                        },
+                                        {
+                                            "pointer": "#/email",
+                                            "code": "emailexists",
+                                            "detail": "This email address is already registered."
+                                        }
+                                    ]
                                 }
                             }
                         }
