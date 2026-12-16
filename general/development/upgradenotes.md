@@ -85,7 +85,7 @@ These files are ignored by git and you do not need to check them in with your co
 
 :::tip
 
-In typical development you will only ever need to create a new upgrade note. As part of the weekly integration cycle, and the release processes for both Minor and Major releases, markdown-formatted upgrade notes will be generated
+In typical development you will only ever need to create a new upgrade note. As part of the weekly integration cycle, and the release processes for both Minor and Major releases, markdown-formatted upgrade notes will be generated.
 
 :::
 

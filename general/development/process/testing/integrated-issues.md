@@ -105,6 +105,6 @@ For changing to a theme named "yay" add **?theme=yay** to the url.
 
 - If the issue requires an Oracle or MSSQL installation for testing, and you don't have one, docker may help you.
 - Any update should be added as a comment on the tracker issue being tested.
-- If testers pass or fail an issue by mistake, then please request the integrators to reopen it for testing.
+- If testers pass or fail an issue by mistake, then please request the merge reviewer to reopen it for testing.
 - Testers should not be involved in the bug fixing or review process.
 - If an issue cannot be fixed within a sprint and has to be reopened, the fix for sprint version should be removed and an appropriate backlog version set.
