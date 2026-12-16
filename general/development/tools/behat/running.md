@@ -57,10 +57,45 @@ The following is a summary of the profiles that most users may be interested in.
 
 {/* <!-- cspell:ignore Browserstack, Saucelabs, headlessfirefox, geckodriver, Geckodriver, chromedriver, Chromedriver --> */}
 {/* <!-- cspell:ignore headlessgeckodriver, headlesschrome, headlesschromedriver, headlessedge, Edgedriver, edgedriver --> */}
-{/* <!-- cspell:ignore headlessedgedriver, MYTHEME, rehomed --> */}
+{/* <!-- cspell:ignore headlessedgedriver, MYTHEME, rehomed, LambdaTest, localprofiles, testmuai, accesskey --> */}
 
-You can also provide your own custom profiles, including for remote services such as Browserstack, and Saucelabs, as
-well as for other browsers supporting the W3C Webdriver specification.
+You can also provide your own custom profiles, including for remote services such as Browserstack, Saucelabs, and
+TestMu AI (formerly LambdaTest), as well as for other browsers supporting the W3C Webdriver specification.
+
+For example, a custom profile for a remote W3C service is added to a `localprofiles.php` file alongside the
+`moodle-browser-config` `init.php`. The following profile runs Chrome on Windows 11 on TestMu AI, using a tunnel so that
+the remote browser can reach your local Moodle site:
+
+```php title="localprofiles.php"
+<?php
+
+use AndrewNicols\Behat\ProfileManager;
+
+$username = getenv('LT_USERNAME');
+$accesskey = getenv('LT_ACCESS_KEY');
+
+return [
+    'testmuai_win11_chrome' => ProfileManager::getBrowserProfile(
+        'chrome',
+        "https://{$username}:{$accesskey}@hub.lambdatest.com/wd/hub",
+        ProfileManager::supportsW3C(),
+        [
+            'LT:Options' => [
+                'platformName' => 'Windows 11',
+                'tunnel' => true,
+                'build' => 'Moodle Behat',
+            ],
+            'capabilities' => [
+                'browserName' => 'Chrome',
+                'browserVersion' => 'latest',
+            ],
+        ]
+    ),
+];
+```
+
+The provider-specific options (`LT:Options` here, or `bstack:options` for Browserstack) are described in each
+provider's documentation, for example the [TestMu AI capabilities generator](https://www.testmuai.com/capabilities-generator/).
 
 Please note that `Safari` and `Safaridriver` are not currently supported as they do not meet the W3C WebDriver specification.
 
