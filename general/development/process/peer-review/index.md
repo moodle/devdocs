@@ -247,7 +247,7 @@ See also the following for further guidance:
 
 ### Testing instructions and automated tests {/* #testing-instructions-and-automated-tests */}
 
-It is the developer's responsibility to test code before integration. As well as verifying that the proposed change works, good tests can and should help the peer reviewer, merge reviewer, and anyone looking at this code in future to understand how it is supposed to work. They also help verify that everything that might be affected by this change was considered.
+It is the developer's responsibility to test their code before sending for review. As well as verifying that the proposed change works, good tests can and should help anyone looking at this code in future to understand how it is supposed to work. They also help verify that everything that might be affected by this change was considered.
 
 For manual testing check that:
 

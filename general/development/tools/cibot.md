@@ -12,7 +12,7 @@ CiBot is our automated code checker and it will run checks against any issues wa
 
 ## Will an issue be automatically rejected if CiBot checks fail? {/* #will-an-issue-be-automatically-rejected-if-cibot-checks-fail */}
 
-No. Developers should strive to have CiBot approve every patch submitted, but merge reviewers and integrators will take a pragmatic approach to things like:
+No. Developers should strive to have CiBot approve every patch submitted, but merge reviewers will take a pragmatic approach to things like:
 
 - Occasions where CiBot will detect issues present in existing code
 - Variations from commit message style which make the commit message more understandable overall
