@@ -58,7 +58,7 @@ If you're eager to jump in the fastest way to set up your development environmen
 
 ```console
 nvm install
-npm i -g yarn
+corepack enable
 yarn
 yarn start
 ```
