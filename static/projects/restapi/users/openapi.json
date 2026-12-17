@@ -2,7 +2,7 @@
     "openapi": "3.1.0",
     "info": {
         "title": "Moodle LMS",
-        "description": "User REST API planning contract. List and retrieve users are aligned with MDL-90234-main, and create with MDL-90240; other operations remain proposals.",
+        "description": "User REST API planning contract. List and retrieve users are aligned with MDL-90234-main, create with MDL-90240, and update with MDL-90235; other operations remain proposals.",
         "summary": "Moodle LMS REST API",
         "license": {
             "name": "GNU GPL v3 or later",
@@ -591,9 +591,9 @@
                 "x-implementation-status": "implemented-in-MDL-90234-main"
             },
             "patch": {
-                "description": "Update the supplied account and standard profile fields. **Omitted fields remain unchanged.** Support for Custom profile fields will be added in a later revision.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:update:self\n- all of:\n  - core_user:user:update\n\nMoodle capabilities also apply. The self scope grants no administrative permission.\n\n### Field rules\n\n- Email, suspension and administrative changes to `username`, `idnumber`, `authenticationMethod` or `confirmed` require applicable account-edit capabilities, including `moodle/user:update`, even when updating yourself.\n- Suspending an account invalidates its active sessions.\n- Field-level and self-edit permissions, validation, and source/target authentication-plugin locks apply. Changing `authenticationMethod` cannot provision an external identity or implicitly set or reset a password.\n- Use `language` for the stored language preference and `timeZonePreference` for a supported IANA timezone or `null` for the server default. The effective `timeZone` is read-only, including under forced site policy; the internal `99` sentinel is not accepted.\n- `id`, `fullName` and picture URLs are read-only; `deleted` is excluded from inputs. Clear optional text with an empty string; `null` is otherwise rejected.\n\n### Concurrency\n\n`If-Match` is optional and uses the same caller-visible representation as GET. A stale ETag returns `412`; without `If-Match`, the update is unconditional.",
+                "description": "Update the supplied account and standard profile fields. **Omitted fields remain unchanged.** Support for Custom profile fields will be added in a later revision.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:update:self\n- all of:\n  - core_user:user:update\n\nMoodle capabilities also apply. The self scope grants no administrative permission.\n\n### Field rules\n\n- Email, suspension and administrative changes to `username`, `idnumber`, `authenticationMethod` or `confirmed` require applicable account-edit capabilities, including `moodle/user:update`, even when updating yourself.\n- Suspending an account invalidates its active sessions.\n- Changes are saved in Moodle only. They are not sent to an external authentication source such as LDAP.\n- Field-level and self-edit permissions, validation, and source/target authentication-plugin locks apply. Changing `authenticationMethod` cannot provision an external identity or implicitly set or reset a password.\n- Use `language` for the stored language preference and `timeZonePreference` for a supported IANA timezone or `null` for the server default. The effective `timeZone` is read-only, including under forced site policy; the internal `99` sentinel is not accepted.\n- `id`, `fullName` and picture URLs are read-only; `deleted` is excluded from inputs. Clear optional text with an empty string; `null` is otherwise rejected.\n\n### Concurrency\n\n`If-Match` is optional and uses the same caller-visible representation as GET. A stale ETag returns `412`; without `If-Match`, the update is unconditional.",
                 "summary": "Update a user",
-                "x-implementation-status": "proposed",
+                "x-implementation-status": "implemented-in-MDL-90235",
                 "tags": [
                     "core_user"
                 ],
@@ -639,17 +639,17 @@
                         "$ref": "#/components/responses/core--router--response--not_found_response"
                     },
                     "409": {
-                        "$ref": "#/components/responses/UniquenessConflict"
+                        "$ref": "#/components/responses/FieldErrorsConflict"
                     },
                     "412": {
                         "$ref": "#/components/responses/core--router--response--precondition_failed_response"
                     },
                     "422": {
-                        "$ref": "#/components/responses/ValidationFailure"
+                        "$ref": "#/components/responses/FieldErrorsValidationFailure"
                     }
                 },
                 "requestBody": {
-                    "description": "Supply at least one writable account or standard profile field. Omitted fields are unchanged. Only timeZonePreference accepts null (server default); other null, unknown, read-only and customFields inputs are rejected with `422`. descriptionFormat specifies the Moodle content format when writing description.",
+                    "description": "Supply at least one writable account or standard profile field. Omitted fields are unchanged. Only timeZonePreference accepts null (server default); other null, unknown, read-only and customFields inputs are rejected with `422`. Standard profile fields go in profile, where descriptionFormat specifies the Moodle content format when writing description.",
                     "required": true,
                     "content": {
                         "application/json": {
@@ -692,8 +692,10 @@
                                 "updateDescription": {
                                     "summary": "Update a formatted profile description",
                                     "value": {
-                                        "description": "<p>A <strong>formatted</strong> profile.</p>",
-                                        "descriptionFormat": 1
+                                        "profile": {
+                                            "description": "<p>A <strong>formatted</strong> profile.</p>",
+                                            "descriptionFormat": 1
+                                        }
                                     }
                                 },
                                 "updateEmail": {
@@ -714,23 +716,29 @@
                                     "summary": "Update profile location",
                                     "description": "Change the user's city and country, leaving all other profile fields unchanged. The country is an ISO 3166-1 alpha-2 code.",
                                     "value": {
-                                        "city": "Perth",
-                                        "country": "AU"
+                                        "profile": {
+                                            "city": "Perth",
+                                            "country": "AU"
+                                        }
                                     }
                                 },
                                 "updateOrganisation": {
                                     "summary": "Update organisation details",
                                     "description": "Change the institution and department without modifying other profile fields. Authentication-plugin field locks still apply.",
                                     "value": {
-                                        "institution": "Example University",
-                                        "department": "Computer Science"
+                                        "profile": {
+                                            "institution": "Example University",
+                                            "department": "Computer Science"
+                                        }
                                     }
                                 },
                                 "clearOptionalProfileField": {
                                     "summary": "Clear an optional profile field",
                                     "description": "Remove the current city value by sending an empty string. Omitted profile fields remain unchanged.",
                                     "value": {
-                                        "city": ""
+                                        "profile": {
+                                            "city": ""
+                                        }
                                     }
                                 }
                             }
@@ -1243,12 +1251,13 @@
             },
             "UserUpdate": {
                 "description": "Request to update an existing user account.",
+                "x-implementation-status": "implemented-in-MDL-90235",
                 "type": "object",
                 "properties": {
                     "username": {
                         "type": "string",
                         "minLength": 1,
-                        "description": "Nonblank username following site policy and uniqueness rules. Requires administrative account-edit permission."
+                        "description": "Nonblank username following site policy and uniqueness rules. Requires administrative account-edit permission, and an authentication plugin which keeps its accounts in Moodle, such as manual: an LDAP or other external account keeps its username."
                     },
                     "idnumber": {
                         "type": "string",
@@ -1278,6 +1287,23 @@
                         "type": "string",
                         "format": "email"
                     },
+                    "mailFormat": {
+                        "type": "integer",
+                        "enum": [
+                            0,
+                            1
+                        ],
+                        "description": "Email format preference: 0 for plain text, 1 for HTML."
+                    },
+                    "mailDisplay": {
+                        "type": "integer",
+                        "enum": [
+                            0,
+                            1,
+                            2
+                        ],
+                        "description": "Email visibility preference: 0 for hidden, 1 for everyone, 2 for course members."
+                    },
                     "language": {
                         "type": "string",
                         "description": "Stored Moodle language preference, following installed-language validation."
@@ -1292,7 +1318,7 @@
                     },
                     "confirmed": {
                         "type": "boolean",
-                        "description": "Account confirmation, not universal email verification. Requires administrative account-edit permission and normal confirmation lifecycle."
+                        "description": "Account confirmation, not universal email verification. Only true is accepted for an account which is already confirmed. Requires administrative account-edit permission, and an authentication plugin which can confirm accounts."
                     },
                     "profileImageAlt": {
                         "type": "string",
@@ -1308,33 +1334,40 @@
                     "suspended": {
                         "type": "boolean"
                     },
-                    "city": {
-                        "type": "string"
-                    },
-                    "country": {
-                        "type": "string"
-                    },
-                    "institution": {
-                        "type": "string"
-                    },
-                    "department": {
-                        "type": "string"
-                    },
-                    "phone": {
-                        "type": "string"
-                    },
-                    "mobilePhone": {
-                        "type": "string"
-                    },
-                    "address": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "type": "string"
-                    },
-                    "descriptionFormat": {
-                        "type": "integer",
-                        "description": "Moodle content format for the supplied description; validated against supported FORMAT_* values."
+                    "profile": {
+                        "type": "object",
+                        "additionalProperties": false,
+                        "description": "Standard user profile fields.",
+                        "properties": {
+                            "city": {
+                                "type": "string"
+                            },
+                            "country": {
+                                "type": "string"
+                            },
+                            "institution": {
+                                "type": "string"
+                            },
+                            "department": {
+                                "type": "string"
+                            },
+                            "phone": {
+                                "type": "string"
+                            },
+                            "mobilePhone": {
+                                "type": "string"
+                            },
+                            "address": {
+                                "type": "string"
+                            },
+                            "description": {
+                                "type": "string"
+                            },
+                            "descriptionFormat": {
+                                "type": "integer",
+                                "description": "Moodle content format for the supplied description; validated against supported FORMAT_* values."
+                            }
+                        }
                     }
                 },
                 "additionalProperties": false,
@@ -1815,7 +1848,7 @@
                 }
             },
             "FieldErrorsValidationFailure": {
-                "description": "Well-formed input failed validation: missing required, unknown or read-only fields, invalid values, policy failures or incompatible options. Every problem found is listed in `errors`. Permission failures use `403`; uniqueness conflicts use `409`.",
+                "description": "Well-formed input failed validation: missing required, unknown or read-only fields, an update with no fields, invalid values, policy failures or incompatible options. Every problem found is listed in `errors`. Permission failures use `403`; uniqueness conflicts use `409`.",
                 "content": {
                     "application/problem+json": {
                         "schema": {
@@ -1851,7 +1884,7 @@
                 }
             },
             "FieldErrorsConflict": {
-                "description": "The username, or the email address where site policy requires unique addresses, is already in use. Each conflicting field is listed in `errors`. No account is created.",
+                "description": "The username, or the email address where site policy requires unique addresses, is already in use. Each conflicting field is listed in `errors`. No account is created or changed. When updating, a `locktimeout` entry with no field means that another update of the same user did not finish in time; try again.",
                 "content": {
                     "application/problem+json": {
                         "schema": {
