@@ -97,7 +97,7 @@ MDL-80880 quiz: summary of an attempt output changed to a templateable
 MDL-80880 quiz: change display of previous attempts summary
 ```
 
-The Integration reviewer made a few comments, and I made the required changes and committed them separately using a [particular git commit option](https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---fixupamendrewordltcommitgt) to say which original commit each fixup related to:
+The merge reviewer made a few comments, and I made the required changes and committed them separately using a [particular git commit option](https://git-scm.com/docs/git-commit#Documentation/git-commit.txt---fixupamendrewordltcommitgt) to say which original commit each fixup related to:
 
 ```
 $ git commit -a --fixup fdefddce200
