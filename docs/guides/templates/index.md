@@ -386,7 +386,7 @@ echo $OUTPUT->render_from_template($templatename, $data);
 
 Templates can be effectively used in [renderers](https://docs.moodle.org/dev/Renderer) to generate the HTML representing the given `renderable` object. Make your `renderable` class also implement `templatable` interface. It will have to implement a new method `export_for_template(renderer_base $output)`. The method should return a JSON-serialisable object (containing only objects, arrays and scalars) that will be passed as the rendering context data to a template.
 
-In the simplest case where you have a renderable, templatable object with a class name matching the name of the template that will render it, you do not need to add any renderer code explicity. Passing your widget directly to `$OUTPUT->render()` will infer the name of your template, call `export_for_template()` and `render_from_template()`, then return the result.
+In the simplest case where you have a renderable, templatable object with a class name matching the name of the template that will render it, you do not need to add any renderer code explicitly. Passing your widget directly to `$OUTPUT->render()` will infer the name of your template, call `export_for_template()` and `render_from_template()`, then return the result.
 
 The following example shows a renderable using the `mywidget.mustache` template in the `tool_myplugin` plugin templates directory:
 

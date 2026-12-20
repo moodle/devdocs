@@ -281,7 +281,7 @@ public function allow_enrol(stdClass $instance) {
 
 ### enrol_plugin::enrol_user() {/* #enrol_pluginenrol_user */}
 
-This method is the plugin enrolment hook. It will be called when user is enrolled in the course using one of the plugin instances. It is used to alter the enrolment data (for example altering the dates or the role) and also to throw exceptions if some external condions are not met.
+This method is the plugin enrolment hook. It will be called when user is enrolled in the course using one of the plugin instances. It is used to alter the enrolment data (for example altering the dates or the role) and also to throw exceptions if some external conditions are not met.
 
 <details>
   <summary>View example</summary>

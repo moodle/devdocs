@@ -231,7 +231,7 @@ This is a super advanced feature and should not be done. Ever. Unless you have a
 It allows you to create your own cache loader and have it be used instead of the default cache loader class. The cache object you get back from the make operations will be an instance of this class.
 
 - `overrideclass`: [string] A class to use as the loader for this cache. This is an advanced setting and will allow the developer of the definition to take 100% control of the caching solution.<br />Any class used here must inherit the `cache_loader` interface and must extend default cache loader for the mode they are using.
-- `overrideclassfile`: [string] Suplements the above setting indicated the file containing the class to be used. This file is included when required.
+- `overrideclassfile`: [string] Supplements the above setting indicated the file containing the class to be used. This file is included when required.
 
 ### Specifying a data source {/* #specifying-a-data-source */}
 
@@ -242,7 +242,7 @@ It allows you to specify a class that must inherit the `cache_data_source` objec
 When the requested key cannot be found in the cache the data source will be asked to load it. The data source will then return the information to the cache, the cache will store it, and it will then return it to the user as a request of their get request. Essentially no get request should ever fail if you have a data source specified.
 
 - `datasource`: [string] A class to use as the data loader for this definition.<br />Any class used here must inherit the cache_data_source interface.
-- `datasourcefile`: [string] Suplements the above setting indicated the file containing the class to be used. This file is included when required.
+- `datasourcefile`: [string] Supplements the above setting indicated the file containing the class to be used. This file is included when required.
 
 :::note
 

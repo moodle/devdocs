@@ -147,7 +147,7 @@ Once the block instance is created, there are several $this attributes that can 
 
 ### init() {/* #init */}
 
-The init method is called before the block is displayed. It is essential for all blocks, and its purpose is to give values to any class member variables that need instantiating. However, it is called before $this->config is set, if your plugin needs some configation value to define global attributes like the block title, it should be done in the specialization method.
+The init method is called before the block is displayed. It is essential for all blocks, and its purpose is to give values to any class member variables that need instantiating. However, it is called before $this->config is set, if your plugin needs some configuration value to define global attributes like the block title, it should be done in the specialization method.
 
 ### specialization() {/* #specialization */}
 
@@ -291,7 +291,7 @@ public function hide_header() {
 
 The block base class can inject extra HTML attributes to the block wrapper. This is useful for example to add a class to the block wrapper when the block is being displayed in a specific context.
 
-By default, each block section in the page will use a standard `block` class and the specific `block_pluginname` class. However, if you want to add a class to the block wrapper, you can override html_attributes to alter those attrributes.
+By default, each block section in the page will use a standard `block` class and the specific `block_pluginname` class. However, if you want to add a class to the block wrapper, you can override html_attributes to alter those attributes.
 
 <details>
   <summary>View example</summary>
@@ -386,7 +386,7 @@ Implementing such configuration for our block is quite similar to implementing t
 
 ### Enabling Global Configuration {/* #enabling-global-configuration */}
 
-While in other Moodle pulgins the existence of a settings.php is enough to enable global configuration, for the blocks plugins it is mandatory to override the has_config method in the base class.
+While in other Moodle plugins the existence of a settings.php is enough to enable global configuration, for the blocks plugins it is mandatory to override the has_config method in the base class.
 
 <details>
   <summary>View example</summary>

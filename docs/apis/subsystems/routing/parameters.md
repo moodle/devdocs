@@ -406,7 +406,7 @@ When creating any kind of reusable component it is strongly advisable to have it
 
 This empty interface informs the OpenAPI specification generator that this parameter is a reusable component and that it should create an entry for it in the OpenAPI specification. Internally any use of this reusable parameter will use an OpenAPI reference.
 
-The primary benefit of usign this interface is to reduce the size of the generated OpenAPI Schema.
+The primary benefit of using this interface is to reduce the size of the generated OpenAPI Schema.
 
 :::
 

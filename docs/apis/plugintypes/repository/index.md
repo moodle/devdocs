@@ -141,7 +141,7 @@ used by Moodle depends on the choices made by the end user (for example insertin
 
 ### supported_filetypes() {/* #supported_filetypes */}
 
-If your plugin only supports certian file types, then you should implement the optional `supported_filetypes()` method.
+If your plugin only supports certain file types, then you should implement the optional `supported_filetypes()` method.
 
 This method is used to hide repositories when they don't support certain file types - for example, if a user is inserting a video then any repository which does not support videos will not be shown.
 
@@ -367,12 +367,12 @@ In the Moodle file picker, we want to display some flickr public repositories di
 
 In order to access to a flickr public account, the plugin needs to know the email address of the Flickr public account owner. So the administrator will need to set an email address for every repository. Let's add an "email address" setting to every repository. To do so you need to override:
 
-- **get_instance_option_names** returing ['email_address'].
+- **get_instance_option_names** returning ['email_address'].
 - **instance_config_form** adding a text box called 'email_address' into the form.
 
 So at this moment all our Flickr Public Repositories will have a specific email address. However this is not enough. In order to communicate with Flickr, Moodle needs to know a Flickr API key https://www.flickr.com/services/api/. This API key is the same for any repository. We could add it with the email address setting but the administrator would have to enter the same API key for every repository. Hopefully the administrator can add settings to the plugin level, impacting all repositories. To do so you need to override:
 
-- **get_type_option_names** returing ['api_key'].
+- **get_type_option_names** returning ['api_key'].
 - **type_config_form** adding the api_key text input element into the form.
 
 At this point we have created everything necessary for the administration pages. But let's go further. It would be good if the user can enter any "Flickr public account email address" in the file picker. In fact we want to display in the file picker a Flickr Public repository that the Moodle administrator can never delete. Let's add:
@@ -512,7 +512,7 @@ The use of the **object** tag, instead of returning a **list** of files, allows 
 
 ### User login (optional) {/* #user-login-optional */}
 
-If our plugin allows a user to log in to a remote service, you can support this using the `print_login()` and `check_login` function, which are desribed below.
+If our plugin allows a user to log in to a remote service, you can support this using the `print_login()` and `check_login` function, which are described below.
 
 #### print_login {/* #print_login */}
 
