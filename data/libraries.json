@@ -648,7 +648,7 @@
         "location": "public/lib/maxmind/MaxMind",
         "name": "MaxMind DB Reader API",
         "description": "PHP API for reading MaxMind DB files.",
-        "version": "1.12.1",
+        "version": "1.15.0",
         "license": "Apache",
         "licenseversion": "2.0",
         "repository": "https://github.com/maxmind/MaxMind-DB-Reader-php/",
