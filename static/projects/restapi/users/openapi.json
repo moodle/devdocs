@@ -310,7 +310,7 @@
                                 },
                                 "generatedPassword": {
                                     "summary": "Create an account and email a generated password",
-                                    "description": "Create a manual-authentication account with initial standard profile values. Generate an initial password and email it to the user, who must change it on first login. Email delivery is enabled by default.",
+                                    "description": "Create a manual-authentication account with initial standard profile values. Generate an initial password and email it to the user, who must change it on first login. Email delivery is enabled by default. This site has no custom field colliding with these standard names.",
                                     "value": {
                                         "username": "new.student",
                                         "firstName": "New",
@@ -331,7 +331,8 @@
                                         "profileFields": {
                                             "city": "Perth",
                                             "country": "AU",
-                                            "description": "<p>New student</p>"
+                                            "description": "<p>New student</p>",
+                                            "department": "Science"
                                         }
                                     }
                                 },
@@ -481,6 +482,30 @@
                                                 "hasMore": false
                                             }
                                         }
+                                    },
+                                    "noProfileFieldCollisions": {
+                                        "summary": "Users with non-colliding profile fields",
+                                        "description": "No custom field collides with department or phone.",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": 42,
+                                                    "username": "research.student",
+                                                    "fullName": "Research Student",
+                                                    "profileFields": {
+                                                        "department": "Science",
+                                                        "phone": "123456",
+                                                        "staffNumber": "A123"
+                                                    }
+                                                }
+                                            ],
+                                            "pagination": {
+                                                "page": 1,
+                                                "pageSize": 25,
+                                                "totalItems": 1,
+                                                "hasMore": false
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -610,6 +635,20 @@
                                             "profileFields": {
                                                 "core:department": "Science",
                                                 "department": "Research",
+                                                "phone": "123456",
+                                                "staffNumber": "A123"
+                                            }
+                                        }
+                                    },
+                                    "noProfileFieldCollisions": {
+                                        "summary": "User with non-colliding profile fields",
+                                        "description": "No custom field collides with department or phone, so neither standard field is prefixed.",
+                                        "value": {
+                                            "id": 42,
+                                            "username": "research.student",
+                                            "fullName": "Research Student",
+                                            "profileFields": {
+                                                "department": "Science",
                                                 "phone": "123456",
                                                 "staffNumber": "A123"
                                             }
@@ -783,7 +822,7 @@
                                 },
                                 "updateOrganisation": {
                                     "summary": "Update organisation details",
-                                    "description": "Change the institution and department without modifying other profile fields. Authentication-plugin field locks still apply.",
+                                    "description": "Change the institution and department without modifying other profile fields. Authentication-plugin field locks still apply. This site has no custom institution or department field.",
                                     "value": {
                                         "profileFields": {
                                             "institution": "Example University",
@@ -1630,170 +1669,97 @@
             },
             "UserProfileFields": {
                 "type": "object",
-                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Returned values and omitted or null fields depend on visibility; null must not be interpreted as permission to overwrite a hidden value.",
+                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Returned values and omitted or null fields depend on visibility; null must not be interpreted as permission to overwrite a hidden value. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it.",
                 "properties": {
                     "city": {
                         "description": "Standard field when no custom field collides: City or town. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:city": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. City or town."
-                    },
                     "country": {
                         "description": "Standard field when no custom field collides: ISO 3166-1 alpha-2 country code, or an empty string. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:country": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. ISO 3166-1 alpha-2 country code, or an empty string."
                     },
                     "institution": {
                         "description": "Standard field when no custom field collides: Institution. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:institution": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. Institution."
-                    },
                     "department": {
                         "description": "Standard field when no custom field collides: Department. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:department": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. Department."
                     },
                     "phone": {
                         "description": "Standard field when no custom field collides: Phone number, corresponding to Moodle's phone1 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:phone": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. Phone number, corresponding to Moodle's phone1 field."
-                    },
                     "mobilePhone": {
                         "description": "Standard field when no custom field collides: Mobile phone number, corresponding to Moodle's phone2 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:mobilePhone": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. Mobile phone number, corresponding to Moodle's phone2 field."
                     },
                     "address": {
                         "description": "Standard field when no custom field collides: Address. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:address": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "description": "Standard field only when its API name collides with a custom field. Address."
-                    },
                     "description": {
                         "description": "Standard field when no custom field collides: Profile description. On reads it is formatted by the user-details API; descriptionFormat identifies its format. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:description": {
+                    "descriptionFormat": {
+                        "description": "Standard field when no custom field collides: Moodle content format for the profile description; writes must use a supported FORMAT_* value. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    }
+                },
+                "additionalProperties": true,
+                "patternProperties": {
+                    "^core:(city|country|institution|department|phone|mobilePhone|address|description)$": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "description": "Standard field only when its API name collides with a custom field. Profile description. On reads it is formatted by the user-details API; descriptionFormat identifies its format."
+                        "description": "A standard text field, only when its name collides with an existing custom field on this site."
                     },
-                    "descriptionFormat": {
-                        "description": "Standard field when no custom field collides: Moodle content format for the profile description; writes must use a supported FORMAT_* value. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:descriptionFormat": {
+                    "^core:descriptionFormat$": {
                         "type": [
                             "integer",
                             "null"
                         ],
-                        "description": "Standard field only when its API name collides with a custom field. Moodle content format for the profile description; writes must use a supported FORMAT_* value."
+                        "description": "The standard description format, only when its name collides with an existing custom field on this site."
                     }
-                },
-                "additionalProperties": true
+                }
             },
             "UserProfileFieldsInput": {
                 "type": "object",
-                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Supply only fields that exist and the caller may set. Values are validated according to their standard or custom field definitions and applicable locks. On update, omitted fields remain unchanged; an empty string clears an optional standard text field. Null and clearing semantics for custom fields are governed by their field definitions.",
+                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Supply only fields that exist and the caller may set. Values are validated according to their standard or custom field definitions and applicable locks. On update, omitted fields remain unchanged; an empty string clears an optional standard text field. Null and clearing semantics for custom fields are governed by their field definitions. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it.",
                 "properties": {
                     "city": {
                         "description": "Standard field when no custom field collides: City or town. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:city": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. City or town."
-                    },
                     "country": {
                         "description": "Standard field when no custom field collides: ISO 3166-1 alpha-2 country code, or an empty string. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:country": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. ISO 3166-1 alpha-2 country code, or an empty string."
                     },
                     "institution": {
                         "description": "Standard field when no custom field collides: Institution. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:institution": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. Institution."
-                    },
                     "department": {
                         "description": "Standard field when no custom field collides: Department. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:department": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. Department."
                     },
                     "phone": {
                         "description": "Standard field when no custom field collides: Phone number, corresponding to Moodle's phone1 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:phone": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. Phone number, corresponding to Moodle's phone1 field."
-                    },
                     "mobilePhone": {
                         "description": "Standard field when no custom field collides: Mobile phone number, corresponding to Moodle's phone2 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:mobilePhone": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. Mobile phone number, corresponding to Moodle's phone2 field."
                     },
                     "address": {
                         "description": "Standard field when no custom field collides: Address. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:address": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. Address."
-                    },
                     "description": {
                         "description": "Standard field when no custom field collides: Profile description. On reads it is formatted by the user-details API; descriptionFormat identifies its format. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     },
-                    "core:description": {
-                        "type": "string",
-                        "description": "Standard field only when its API name collides with a custom field. Profile description. On reads it is formatted by the user-details API; descriptionFormat identifies its format."
-                    },
                     "descriptionFormat": {
                         "description": "Standard field when no custom field collides: Moodle content format for the profile description; writes must use a supported FORMAT_* value. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "core:descriptionFormat": {
-                        "type": "integer",
-                        "description": "Standard field only when its API name collides with a custom field. Moodle content format for the profile description; writes must use a supported FORMAT_* value."
                     }
                 },
-                "additionalProperties": true
+                "additionalProperties": true,
+                "patternProperties": {
+                    "^core:(city|country|institution|department|phone|mobilePhone|address|description)$": {
+                        "type": "string",
+                        "description": "A standard text field, only when its name collides with an existing custom field on this site."
+                    },
+                    "^core:descriptionFormat$": {
+                        "type": "integer",
+                        "description": "The standard description format, only when its name collides with an existing custom field on this site."
+                    }
+                }
             }
         },
         "responses": {
