@@ -330,8 +330,11 @@
                                         "generatePassword": true,
                                         "profile": {
                                             "city": "Perth",
-                                            "country": "AU",
-                                            "description": "<p>New student</p>"
+                                            "country": "AU"
+                                        },
+                                        "description": {
+                                            "values": "<p>New student</p>",
+                                            "format": 1
                                         }
                                     }
                                 },
@@ -649,7 +652,7 @@
                     }
                 },
                 "requestBody": {
-                    "description": "Supply at least one writable account or standard profile field. Omitted fields are unchanged. Only timeZonePreference accepts null (server default); other null, unknown, read-only and customFields inputs are rejected with `422`. descriptionFormat specifies the Moodle content format when writing description.",
+                    "description": "Supply at least one writable account or standard profile field. Omitted fields are unchanged. Only timeZonePreference accepts null (server default); other null, unknown, read-only and customFields inputs are rejected with `422`. Use the top-level description object for the biography text and format. Omitted description members remain unchanged.",
                     "required": true,
                     "content": {
                         "application/json": {
@@ -692,8 +695,10 @@
                                 "updateDescription": {
                                     "summary": "Update a formatted profile description",
                                     "value": {
-                                        "description": "<p>A <strong>formatted</strong> profile.</p>",
-                                        "descriptionFormat": 1
+                                        "description": {
+                                            "values": "<p>A <strong>formatted</strong> profile.</p>",
+                                            "format": 1
+                                        }
                                     }
                                 },
                                 "updateEmail": {
@@ -988,11 +993,11 @@
                             },
                             "address": {
                                 "type": "string"
-                            },
-                            "description": {
-                                "type": "string"
                             }
                         }
+                    },
+                    "description": {
+                        "$ref": "#/components/schemas/UserDescription"
                     }
                 },
                 "allOf": [
@@ -1153,12 +1158,7 @@
                         "type": "string"
                     },
                     "description": {
-                        "type": "string",
-                        "description": "Profile description formatted by the user-details API, with its format given by descriptionFormat."
-                    },
-                    "descriptionFormat": {
-                        "type": "integer",
-                        "description": "Moodle content format of the returned description."
+                        "$ref": "#/components/schemas/UserDescription"
                     },
                     "language": {
                         "type": "string"
@@ -1330,11 +1330,23 @@
                         "type": "string"
                     },
                     "description": {
-                        "type": "string"
+                        "$ref": "#/components/schemas/UserDescription"
+                    }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
+            },
+            "UserDescription": {
+                "type": "object",
+                "description": "User profile biography. On reads, values contain the formatted description. On writes, values contain the supplied description; format specifies its Moodle content format.",
+                "properties": {
+                    "values": {
+                        "type": "string",
+                        "description": "The biography text. An empty string clears an optional description."
                     },
-                    "descriptionFormat": {
+                    "format": {
                         "type": "integer",
-                        "description": "Moodle content format for the supplied description; validated against supported FORMAT_* values."
+                        "description": "Moodle content format; writes must use a supported FORMAT_* value."
                     }
                 },
                 "additionalProperties": false,
