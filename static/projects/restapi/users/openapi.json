@@ -273,11 +273,11 @@
         "/user/users": {
             "post": {
                 "summary": "Create a user",
-                "description": "Create a Moodle account with the required identity fields and optional standard profile fields. Custom profile fields will be supported in a future revision. This is **not self-registration** and does not create an account in an external identity provider.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n\n\nRequired OAuth scopes:\n- all of:\n  - core_user:user:create\n\nRequired Moodle capabilities:\n- all of:\n  - moodle/user:create\n\nPopulating initial fields requires no additional read or update permission.\n\n### Passwords\n\n- Password requirements depend on the selected authentication plugin and site configuration. If it uses a Moodle-managed password, supply `password` **or** `generatePassword: true`, never both; otherwise, omit both. This is validated at runtime against the configured plugin.\n- Generated passwords require a change at first login. Email is sent after creation unless `sendPasswordEmail` is `false`.\n- If email is suppressed, arrange access separately through password reset or credential provisioning.\n- Explicit passwords must meet site policy. They are not emailed and do not require a forced password change.\n- **Passwords are never returned.**\n\n### Creation and result\n\nThe account and standard profile fields are validated and saved atomically, applying defaults and required or unique field rules. Initial provisioning is distinct from later authentication-plugin field locks. Moodle's creation lifecycle is followed, and `user_created` is emitted after the supplied data is saved.\n\nUse `language` for the stored language preference and `timeZonePreference` for the stored IANA timezone preference (`null` selects the server default). The computed `id`, `fullName`, `profileImageUrl`, `profileImageUrlSmall` and effective `timeZone` are not inputs; `deleted` is also excluded.\n\nReturn `201` with an `{id, username}` receipt and a numeric-ID resource URL in `Location`. No ETag is returned; an authorised GET retrieves the representation and ETag. See the `201` response for email delivery outcomes.",
+                "description": "Create a Moodle account with the required identity fields and optional standard and custom profile fields. The collision-aware profileFields contract is proposed and differs from the MDL-90240 implementation. This is **not self-registration** and does not create an account in an external identity provider.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n\n\nRequired OAuth scopes:\n- all of:\n  - core_user:user:create\n\nRequired Moodle capabilities:\n- all of:\n  - moodle/user:create\n\nPopulating initial fields requires no additional read or update permission.\n\n### Passwords\n\n- Password requirements depend on the selected authentication plugin and site configuration. If it uses a Moodle-managed password, supply `password` **or** `generatePassword: true`, never both; otherwise, omit both. This is validated at runtime against the configured plugin.\n- Generated passwords require a change at first login. Email is sent after creation unless `sendPasswordEmail` is `false`.\n- If email is suppressed, arrange access separately through password reset or credential provisioning.\n- Explicit passwords must meet site policy. They are not emailed and do not require a forced password change.\n- **Passwords are never returned.**\n\n### Creation and result\n\nThe account and supplied profile fields are validated and saved atomically, applying defaults and required or unique field rules. Initial provisioning is distinct from later authentication-plugin field locks. Moodle's creation lifecycle is followed, and `user_created` is emitted after the supplied data is saved.\n\nUse `language` for the stored language preference and `timeZonePreference` for the stored IANA timezone preference (`null` selects the server default). The computed `id`, `fullName`, `profileImageUrl`, `profileImageUrlSmall` and effective `timeZone` are not inputs; `deleted` is also excluded.\n\nReturn `201` with an `{id, username}` receipt and a numeric-ID resource URL in `Location`. No ETag is returned; an authorised GET retrieves the representation and ETag. See the `201` response for email delivery outcomes.\n\n### Profile fields\n\nUse `profileFields` for standard and custom values. Existing custom shortname collisions retain the custom shortname and prefix the standard field with `core:`. Field permissions, required and unique constraints, and site field definitions apply. New custom field definitions must not collide with standard names.",
                 "tags": [
                     "core_user"
                 ],
-                "x-implementation-status": "implemented-in-MDL-90240",
+                "x-implementation-status": "proposed",
                 "requestBody": {
                     "required": true,
                     "content": {
@@ -310,7 +310,7 @@
                                 },
                                 "generatedPassword": {
                                     "summary": "Create an account and email a generated password",
-                                    "description": "Create a manual-authentication account with initial standard profile values. Generate an initial password and email it to the user, who must change it on first login. Email delivery is enabled by default.",
+                                    "description": "Create a manual-authentication account with initial standard profile values. Generate an initial password and email it to the user, who must change it on first login. Email delivery is enabled by default. This site has no custom field colliding with these standard names.",
                                     "value": {
                                         "username": "new.student",
                                         "firstName": "New",
@@ -328,9 +328,10 @@
                                         "suspended": false,
                                         "timeZonePreference": null,
                                         "generatePassword": true,
-                                        "profile": {
+                                        "profileFields": {
                                             "city": "Perth",
-                                            "country": "AU"
+                                            "country": "AU",
+                                            "department": "Science"
                                         },
                                         "description": {
                                             "values": "<p>New student</p>",
@@ -348,6 +349,22 @@
                                         "email": "bulk.student@example.invalid",
                                         "generatePassword": true,
                                         "sendPasswordEmail": false
+                                    }
+                                },
+                                "collidingProfileFields": {
+                                    "summary": "Create a user with colliding profile field names",
+                                    "description": "On a site with a pre-existing custom field named department, set both the standard and custom values.",
+                                    "value": {
+                                        "username": "research.student",
+                                        "firstName": "Research",
+                                        "lastName": "Student",
+                                        "email": "research.student@example.invalid",
+                                        "generatePassword": true,
+                                        "profileFields": {
+                                            "core:department": "Science",
+                                            "department": "Research",
+                                            "phone": "123456"
+                                        }
                                     }
                                 }
                             }
@@ -406,7 +423,7 @@
                 ]
             },
             "get": {
-                "description": "List the user accounts visible to the current caller. An OAuth token with only `core_user:user:read:self` can list only the current user's account.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:read:self\n- all of:\n  - core_user:user:read",
+                "description": "List the user accounts visible to the current caller. An OAuth token with only `core_user:user:read:self` can list only the current user's account.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:read:self\n- all of:\n  - core_user:user:read\n\nThe `profileFields` shape and custom field support are proposed and differ from the MDL-90234 implementation. Values are included according to the caller's visibility; collisions are resolved from site field definitions, independent of visibility.",
                 "summary": "List users",
                 "tags": [
                     "core_user"
@@ -443,6 +460,60 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/UserCollection"
+                                },
+                                "examples": {
+                                    "collidingProfileFields": {
+                                        "summary": "A collection containing profile fields",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": 42,
+                                                    "username": "research.student",
+                                                    "fullName": "Research Student",
+                                                    "profileFields": {
+                                                        "core:department": "Science",
+                                                        "department": "Research",
+                                                        "phone": "123456",
+                                                        "staffNumber": "A123"
+                                                    }
+                                                }
+                                            ],
+                                            "pagination": {
+                                                "page": 1,
+                                                "pageSize": 25,
+                                                "totalItems": 1,
+                                                "hasMore": false
+                                            }
+                                        }
+                                    },
+                                    "noProfileFieldCollisions": {
+                                        "summary": "Users with non-colliding profile fields",
+                                        "description": "No custom field collides with department or phone.",
+                                        "value": {
+                                            "items": [
+                                                {
+                                                    "id": 42,
+                                                    "username": "research.student",
+                                                    "fullName": "Research Student",
+                                                    "profileFields": {
+                                                        "department": "Science",
+                                                        "phone": "123456",
+                                                        "staffNumber": "A123"
+                                                    },
+                                                    "description": {
+                                                        "values": "<p>Research student</p>",
+                                                        "format": 1
+                                                    }
+                                                }
+                                            ],
+                                            "pagination": {
+                                                "page": 1,
+                                                "pageSize": 25,
+                                                "totalItems": 1,
+                                                "hasMore": false
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -472,7 +543,7 @@
                         "cookie": []
                     }
                 ],
-                "x-implementation-status": "implemented-in-MDL-90234-main"
+                "x-implementation-status": "proposed"
             }
         },
         "/user/users/{userId}": {
@@ -534,7 +605,7 @@
                 ]
             },
             "get": {
-                "description": "Fetch the account representation for one user.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:read:self\n- all of:\n  - core_user:user:read",
+                "description": "Fetch the account representation for one user.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:read:self\n- all of:\n  - core_user:user:read\n\nThe `profileFields` shape and custom field support are proposed and differ from the MDL-90234 implementation. Values are included according to the caller's visibility; collisions are resolved from site field definitions, independent of visibility.",
                 "summary": "Fetch a user",
                 "tags": [
                     "core_user"
@@ -559,6 +630,41 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/User"
+                                },
+                                "examples": {
+                                    "collidingProfileFields": {
+                                        "summary": "Standard and custom fields with the same name",
+                                        "description": "The standard department is prefixed because a custom department exists on this site.",
+                                        "value": {
+                                            "id": 42,
+                                            "username": "research.student",
+                                            "fullName": "Research Student",
+                                            "profileFields": {
+                                                "core:department": "Science",
+                                                "department": "Research",
+                                                "phone": "123456",
+                                                "staffNumber": "A123"
+                                            }
+                                        }
+                                    },
+                                    "noProfileFieldCollisions": {
+                                        "summary": "User with non-colliding profile fields",
+                                        "description": "No custom field collides with department or phone, so neither standard field is prefixed.",
+                                        "value": {
+                                            "id": 42,
+                                            "username": "research.student",
+                                            "fullName": "Research Student",
+                                            "profileFields": {
+                                                "department": "Science",
+                                                "phone": "123456",
+                                                "staffNumber": "A123"
+                                            },
+                                            "description": {
+                                                "values": "<p>Research student</p>",
+                                                "format": 1
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -591,10 +697,10 @@
                         "cookie": []
                     }
                 ],
-                "x-implementation-status": "implemented-in-MDL-90234-main"
+                "x-implementation-status": "proposed"
             },
             "patch": {
-                "description": "Update the supplied account and standard profile fields. **Omitted fields remain unchanged.** Support for Custom profile fields will be added in a later revision.\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:update:self\n- all of:\n  - core_user:user:update\n\nMoodle capabilities also apply. The self scope grants no administrative permission.\n\n### Field rules\n\n- Email, suspension and administrative changes to `username`, `idnumber`, `authenticationMethod` or `confirmed` require applicable account-edit capabilities, including `moodle/user:update`, even when updating yourself.\n- Suspending an account invalidates its active sessions.\n- Field-level and self-edit permissions, validation, and source/target authentication-plugin locks apply. Changing `authenticationMethod` cannot provision an external identity or implicitly set or reset a password.\n- Use `language` for the stored language preference and `timeZonePreference` for a supported IANA timezone or `null` for the server default. The effective `timeZone` is read-only, including under forced site policy; the internal `99` sentinel is not accepted.\n- `id`, `fullName` and picture URLs are read-only; `deleted` is excluded from inputs. Clear optional text with an empty string; `null` is otherwise rejected.\n\n### Concurrency\n\n`If-Match` is optional and uses the same caller-visible representation as GET. A stale ETag returns `412`; without `If-Match`, the update is unconditional.",
+                "description": "Update the supplied account and standard or custom profile fields. **Omitted fields remain unchanged.**\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_user:user:update:self\n- all of:\n  - core_user:user:update\n\nMoodle capabilities also apply. The self scope grants no administrative permission.\n\n### Field rules\n\n- Email, suspension and administrative changes to `username`, `idnumber`, `authenticationMethod` or `confirmed` require applicable account-edit capabilities, including `moodle/user:update`, even when updating yourself.\n- Suspending an account invalidates its active sessions.\n- Field-level and self-edit permissions, validation, and source/target authentication-plugin locks apply. Changing `authenticationMethod` cannot provision an external identity or implicitly set or reset a password.\n- Use `language` for the stored language preference and `timeZonePreference` for a supported IANA timezone or `null` for the server default. The effective `timeZone` is read-only, including under forced site policy; the internal `99` sentinel is not accepted.\n- `id`, `fullName` and picture URLs are read-only; `deleted` is excluded from inputs. Clear optional standard text with an empty string; `null` is otherwise rejected for standard fields except `timeZonePreference`. Custom field clearing and null semantics depend on the field definition.\n\n### Concurrency\n\n`If-Match` is optional and uses the same caller-visible representation as GET. A stale ETag returns `412`; without `If-Match`, the update is unconditional.\n\n### Profile fields\n\nSend standard and custom fields in `profileFields`. When an existing custom shortname collides with a standard name, the unprefixed name identifies the custom field and `core:` identifies the standard field. Only supplied, permitted fields are changed; omitted or hidden fields are not cleared. Validate custom values and locks against the site's definitions.",
                 "summary": "Update a user",
                 "x-implementation-status": "proposed",
                 "tags": [
@@ -652,7 +758,7 @@
                     }
                 },
                 "requestBody": {
-                    "description": "Supply at least one writable account or standard profile field. Omitted fields are unchanged. Only timeZonePreference accepts null (server default); other null, unknown, read-only and customFields inputs are rejected with `422`. Use the top-level description object for the biography text and format. Omitted description members remain unchanged.",
+                    "description": "Supply at least one writable account or profile field. Omitted fields, including omitted profileFields entries, remain unchanged. The profileFields object accepts configured standard and custom fields; unknown, read-only or invalid fields are rejected. Only timeZonePreference accepts null among standard account and profile fields. Custom field values and clearing semantics depend on their definitions. Use the top-level description object for the biography text and format. Omitted description members remain unchanged.",
                     "required": true,
                     "content": {
                         "application/json": {
@@ -719,23 +825,39 @@
                                     "summary": "Update profile location",
                                     "description": "Change the user's city and country, leaving all other profile fields unchanged. The country is an ISO 3166-1 alpha-2 code.",
                                     "value": {
-                                        "city": "Perth",
-                                        "country": "AU"
+                                        "profileFields": {
+                                            "city": "Perth",
+                                            "country": "AU"
+                                        }
                                     }
                                 },
                                 "updateOrganisation": {
                                     "summary": "Update organisation details",
-                                    "description": "Change the institution and department without modifying other profile fields. Authentication-plugin field locks still apply.",
+                                    "description": "Change the institution and department without modifying other profile fields. Authentication-plugin field locks still apply. This site has no custom institution or department field.",
                                     "value": {
-                                        "institution": "Example University",
-                                        "department": "Computer Science"
+                                        "profileFields": {
+                                            "institution": "Example University",
+                                            "department": "Computer Science"
+                                        }
                                     }
                                 },
                                 "clearOptionalProfileField": {
                                     "summary": "Clear an optional profile field",
                                     "description": "Remove the current city value by sending an empty string. Omitted profile fields remain unchanged.",
                                     "value": {
-                                        "city": ""
+                                        "profileFields": {
+                                            "city": ""
+                                        }
+                                    }
+                                },
+                                "collidingProfileFields": {
+                                    "summary": "Update colliding standard and custom profile fields",
+                                    "description": "On a site with a custom department field, update both values without affecting other profile fields.",
+                                    "value": {
+                                        "profileFields": {
+                                            "core:department": "Science",
+                                            "department": "Research"
+                                        }
                                     }
                                 }
                             }
@@ -853,9 +975,9 @@
                 ]
             },
             "UserCreation": {
-                "description": "Request to create a new user account.",
+                "description": "Proposed request to create a new user account. The profileFields representation and custom field support are not yet implemented by the MDL-90240 baseline.",
                 "type": "object",
-                "x-implementation-status": "implemented-in-MDL-90240",
+                "x-implementation-status": "proposed",
                 "additionalProperties": false,
                 "required": [
                     "username",
@@ -967,34 +1089,8 @@
                         "type": "string",
                         "description": "Installed calendar type plugin name, such as gregorian. Omission uses normal site defaults; an empty preference follows the site calendar."
                     },
-                    "profile": {
-                        "type": "object",
-                        "additionalProperties": false,
-                        "description": "Standard user profile fields.",
-                        "properties": {
-                            "city": {
-                                "type": "string"
-                            },
-                            "country": {
-                                "type": "string",
-                                "description": "ISO 3166-1 alpha-2 country code, or empty."
-                            },
-                            "institution": {
-                                "type": "string"
-                            },
-                            "department": {
-                                "type": "string"
-                            },
-                            "phone": {
-                                "type": "string"
-                            },
-                            "mobilePhone": {
-                                "type": "string"
-                            },
-                            "address": {
-                                "type": "string"
-                            }
-                        }
+                    "profileFields": {
+                        "$ref": "#/components/schemas/UserProfileFieldsInput"
                     },
                     "description": {
                         "$ref": "#/components/schemas/UserDescription"
@@ -1089,7 +1185,7 @@
                 }
             },
             "User": {
-                "description": "A user account in the system.",
+                "description": "Proposed user account representation. Profile fields use the collision-aware profileFields object; the existing MDL-90234 implementation does not yet implement this shape.",
                 "type": "object",
                 "properties": {
                     "id": {
@@ -1133,33 +1229,6 @@
                         "type": "integer",
                         "description": "Email visibility preference: 0 for hidden, 1 for everyone, 2 for course members. Subject to user-field visibility."
                     },
-                    "city": {
-                        "type": "string"
-                    },
-                    "country": {
-                        "type": "string",
-                        "description": "ISO 3166-1 alpha-2 country code."
-                    },
-                    "institution": {
-                        "type": "string"
-                    },
-                    "department": {
-                        "type": "string"
-                    },
-                    "phone": {
-                        "type": "string",
-                        "description": "The visible phone1 value."
-                    },
-                    "mobilePhone": {
-                        "type": "string",
-                        "description": "The visible phone2 value."
-                    },
-                    "address": {
-                        "type": "string"
-                    },
-                    "description": {
-                        "$ref": "#/components/schemas/UserDescription"
-                    },
                     "language": {
                         "type": "string"
                     },
@@ -1193,6 +1262,12 @@
                     },
                     "deleted": {
                         "type": "boolean"
+                    },
+                    "profileFields": {
+                        "$ref": "#/components/schemas/UserProfileFields"
+                    },
+                    "description": {
+                        "$ref": "#/components/schemas/UserDescription"
                     }
                 }
             },
@@ -1242,7 +1317,7 @@
                 }
             },
             "UserUpdate": {
-                "description": "Request to update an existing user account.",
+                "description": "Proposed request to update an existing user account, including standard and custom profile fields.",
                 "type": "object",
                 "properties": {
                     "username": {
@@ -1308,45 +1383,11 @@
                     "suspended": {
                         "type": "boolean"
                     },
-                    "city": {
-                        "type": "string"
-                    },
-                    "country": {
-                        "type": "string"
-                    },
-                    "institution": {
-                        "type": "string"
-                    },
-                    "department": {
-                        "type": "string"
-                    },
-                    "phone": {
-                        "type": "string"
-                    },
-                    "mobilePhone": {
-                        "type": "string"
-                    },
-                    "address": {
-                        "type": "string"
+                    "profileFields": {
+                        "$ref": "#/components/schemas/UserProfileFieldsInput"
                     },
                     "description": {
                         "$ref": "#/components/schemas/UserDescription"
-                    }
-                },
-                "additionalProperties": false,
-                "minProperties": 1
-            },
-            "UserDescription": {
-                "type": "object",
-                "description": "User profile biography. On reads, values contain the formatted description. On writes, values contain the supplied description; format specifies its Moodle content format.",
-                "properties": {
-                    "values": {
-                        "type": "string",
-                        "description": "The biography text. An empty string clears an optional description."
-                    },
-                    "format": {
-                        "type": "integer",
-                        "description": "Moodle content format; writes must use a supported FORMAT_* value."
                     }
                 },
                 "additionalProperties": false,
@@ -1553,7 +1594,7 @@
                                     "properties": {
                                         "field": {
                                             "type": "string",
-                                            "description": "Request-field path using camelCase API names and dotted nesting, for example `profile.country` or `customFields.fields.studentcode`. Custom field shortnames retain their configured spelling."
+                                            "description": "Request-field path using camelCase API names and dotted nesting, for example `profileFields.country` or `profileFields.core:department`. Custom field shortnames retain their configured spelling."
                                         },
                                         "code": {
                                             "type": "string",
@@ -1645,6 +1686,93 @@
                         }
                     }
                 ]
+            },
+            "UserProfileFields": {
+                "type": "object",
+                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Returned values and omitted or null fields depend on visibility; null must not be interpreted as permission to overwrite a hidden value. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it. The standard biography is the top-level description object, not a standard profileFields key. Custom fields are separate and may have the same shortnames.",
+                "properties": {
+                    "city": {
+                        "description": "Standard field when no custom field collides: City or town. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "country": {
+                        "description": "Standard field when no custom field collides: ISO 3166-1 alpha-2 country code, or an empty string. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "institution": {
+                        "description": "Standard field when no custom field collides: Institution. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "department": {
+                        "description": "Standard field when no custom field collides: Department. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "phone": {
+                        "description": "Standard field when no custom field collides: Phone number, corresponding to Moodle's phone1 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "mobilePhone": {
+                        "description": "Standard field when no custom field collides: Mobile phone number, corresponding to Moodle's phone2 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "address": {
+                        "description": "Standard field when no custom field collides: Address. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    }
+                },
+                "additionalProperties": true,
+                "patternProperties": {
+                    "^core:(city|country|institution|department|phone|mobilePhone|address)$": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A standard text field, only when its name collides with an existing custom field on this site."
+                    }
+                }
+            },
+            "UserProfileFieldsInput": {
+                "type": "object",
+                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Supply only fields that exist and the caller may set. Values are validated according to their standard or custom field definitions and applicable locks. On update, omitted fields remain unchanged; an empty string clears an optional standard text field. Null and clearing semantics for custom fields are governed by their field definitions. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it. The standard biography is the top-level description object, not a standard profileFields key. Custom fields are separate and may have the same shortnames.",
+                "properties": {
+                    "city": {
+                        "description": "Standard field when no custom field collides: City or town. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "country": {
+                        "description": "Standard field when no custom field collides: ISO 3166-1 alpha-2 country code, or an empty string. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "institution": {
+                        "description": "Standard field when no custom field collides: Institution. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "department": {
+                        "description": "Standard field when no custom field collides: Department. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "phone": {
+                        "description": "Standard field when no custom field collides: Phone number, corresponding to Moodle's phone1 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "mobilePhone": {
+                        "description": "Standard field when no custom field collides: Mobile phone number, corresponding to Moodle's phone2 field. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    },
+                    "address": {
+                        "description": "Standard field when no custom field collides: Address. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
+                    }
+                },
+                "additionalProperties": true,
+                "patternProperties": {
+                    "^core:(city|country|institution|department|phone|mobilePhone|address)$": {
+                        "type": "string",
+                        "description": "A standard text field, only when its name collides with an existing custom field on this site."
+                    }
+                }
+            },
+            "UserDescription": {
+                "type": "object",
+                "description": "User profile biography. On reads, values contain the formatted description. On writes, values contain the supplied description; format specifies its Moodle content format.",
+                "properties": {
+                    "values": {
+                        "type": "string",
+                        "description": "The biography text. An empty string clears an optional description."
+                    },
+                    "format": {
+                        "type": "integer",
+                        "description": "Moodle content format; writes must use a supported FORMAT_* value."
+                    }
+                },
+                "additionalProperties": false,
+                "minProperties": 1
             }
         },
         "responses": {
@@ -1851,9 +1979,9 @@
                                             "detail": "Field \"email\" is missing"
                                         },
                                         {
-                                            "pointer": "#/customFields",
+                                            "pointer": "#/unexpectedField",
                                             "code": "unknownfield",
-                                            "detail": "Field \"customFields\" is not recognised"
+                                            "detail": "Field \"unexpectedField\" is not recognised"
                                         }
                                     ]
                                 }
@@ -1863,7 +1991,7 @@
                 }
             },
             "FieldErrorsConflict": {
-                "description": "The username, or the email address where site policy requires unique addresses, is already in use. Each conflicting field is listed in `errors`. No account is created.",
+                "description": "The username, email address where site policy requires it, or a supplied custom field violates a uniqueness rule. Each conflicting field is listed in `errors`. No account is created.",
                 "content": {
                     "application/problem+json": {
                         "schema": {
