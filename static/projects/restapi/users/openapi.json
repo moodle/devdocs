@@ -331,9 +331,10 @@
                                         "profileFields": {
                                             "city": "Perth",
                                             "country": "AU",
-                                            "description": "<p>New student</p>",
                                             "department": "Science"
-                                        }
+                                        },
+                                        "description": "<p>New student</p>",
+                                        "descriptionFormat": 1
                                     }
                                 },
                                 "bulkProvisioningWithoutEmail": {
@@ -496,7 +497,9 @@
                                                         "department": "Science",
                                                         "phone": "123456",
                                                         "staffNumber": "A123"
-                                                    }
+                                                    },
+                                                    "description": "<p>Research student</p>",
+                                                    "descriptionFormat": 1
                                                 }
                                             ],
                                             "pagination": {
@@ -651,7 +654,9 @@
                                                 "department": "Science",
                                                 "phone": "123456",
                                                 "staffNumber": "A123"
-                                            }
+                                            },
+                                            "description": "<p>Research student</p>",
+                                            "descriptionFormat": 1
                                         }
                                     }
                                 }
@@ -747,7 +752,7 @@
                     }
                 },
                 "requestBody": {
-                    "description": "Supply at least one writable account or profile field. Omitted fields, including omitted profileFields entries, remain unchanged. The profileFields object accepts configured standard and custom fields; unknown, read-only or invalid fields are rejected. Only timeZonePreference accepts null among standard account and profile fields. Custom field values and clearing semantics depend on their definitions. descriptionFormat specifies the Moodle content format when writing the standard description.",
+                    "description": "Supply at least one writable account or profile field. Omitted fields, including omitted profileFields entries, remain unchanged. The profileFields object accepts configured standard and custom fields; unknown, read-only or invalid fields are rejected. Only timeZonePreference accepts null among standard account and profile fields. Custom field values and clearing semantics depend on their definitions. Top-level descriptionFormat specifies the Moodle content format when writing the top-level description.",
                     "required": true,
                     "content": {
                         "application/json": {
@@ -790,10 +795,8 @@
                                 "updateDescription": {
                                     "summary": "Update a formatted profile description",
                                     "value": {
-                                        "profileFields": {
-                                            "description": "<p>A <strong>formatted</strong> profile.</p>",
-                                            "descriptionFormat": 1
-                                        }
+                                        "description": "<p>A <strong>formatted</strong> profile.</p>",
+                                        "descriptionFormat": 1
                                     }
                                 },
                                 "updateEmail": {
@@ -1080,6 +1083,14 @@
                     },
                     "profileFields": {
                         "$ref": "#/components/schemas/UserProfileFieldsInput"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "User profile biography. Supply descriptionFormat to specify its Moodle content format."
+                    },
+                    "descriptionFormat": {
+                        "type": "integer",
+                        "description": "Moodle content format for the supplied description; validated against supported FORMAT_* values."
                     }
                 },
                 "allOf": [
@@ -1251,6 +1262,14 @@
                     },
                     "profileFields": {
                         "$ref": "#/components/schemas/UserProfileFields"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "User profile biography. On reads, formatted by the user-details API; the top-level descriptionFormat identifies its format."
+                    },
+                    "descriptionFormat": {
+                        "type": "integer",
+                        "description": "Moodle content format of the returned description."
                     }
                 }
             },
@@ -1368,6 +1387,14 @@
                     },
                     "profileFields": {
                         "$ref": "#/components/schemas/UserProfileFieldsInput"
+                    },
+                    "description": {
+                        "type": "string",
+                        "description": "User profile biography. Supply descriptionFormat to specify its Moodle content format."
+                    },
+                    "descriptionFormat": {
+                        "type": "integer",
+                        "description": "Moodle content format for the supplied description; validated against supported FORMAT_* values."
                     }
                 },
                 "additionalProperties": false,
@@ -1669,7 +1696,7 @@
             },
             "UserProfileFields": {
                 "type": "object",
-                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Returned values and omitted or null fields depend on visibility; null must not be interpreted as permission to overwrite a hidden value. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it.",
+                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Returned values and omitted or null fields depend on visibility; null must not be interpreted as permission to overwrite a hidden value. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it. The standard biography description and descriptionFormat are top-level user properties, not standard profileFields keys. Custom fields are separate and may have the same shortnames.",
                 "properties": {
                     "city": {
                         "description": "Standard field when no custom field collides: City or town. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
@@ -1691,35 +1718,22 @@
                     },
                     "address": {
                         "description": "Standard field when no custom field collides: Address. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "description": {
-                        "description": "Standard field when no custom field collides: Profile description. On reads it is formatted by the user-details API; descriptionFormat identifies its format. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "descriptionFormat": {
-                        "description": "Standard field when no custom field collides: Moodle content format for the profile description; writes must use a supported FORMAT_* value. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     }
                 },
                 "additionalProperties": true,
                 "patternProperties": {
-                    "^core:(city|country|institution|department|phone|mobilePhone|address|description)$": {
+                    "^core:(city|country|institution|department|phone|mobilePhone|address)$": {
                         "type": [
                             "string",
                             "null"
                         ],
                         "description": "A standard text field, only when its name collides with an existing custom field on this site."
-                    },
-                    "^core:descriptionFormat$": {
-                        "type": [
-                            "integer",
-                            "null"
-                        ],
-                        "description": "The standard description format, only when its name collides with an existing custom field on this site."
                     }
                 }
             },
             "UserProfileFieldsInput": {
                 "type": "object",
-                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Supply only fields that exist and the caller may set. Values are validated according to their standard or custom field definitions and applicable locks. On update, omitted fields remain unchanged; an empty string clears an optional standard text field. Null and clearing semantics for custom fields are governed by their field definitions. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it.",
+                "description": "Standard and custom user profile fields, subject to field-level visibility and permissions. A non-colliding standard field uses its usual API name; custom fields use their configured shortnames with exact spelling. If an existing custom shortname collides with a standard API name, the custom field keeps that key and the standard field uses `core:` followed by its API name, for example `department` and `core:department`. Collision resolution uses field definitions, not the values or permissions visible to the caller. New custom field definitions must not collide with standard names; existing collisions remain valid. A site's definitions may change, so a standard field's key is not guaranteed to be the same across sites or after a definition change. The handling of case-only collisions, reserved prefixes and existing out-of-pattern shortnames requires a site-wide policy. Each custom field's type and accepted values depend on its definition; an arbitrary key is not necessarily a configured or accessible field. In particular, an unprefixed standard name may refer to a custom field, so its value cannot be statically typed by name alone. Supply only fields that exist and the caller may set. Values are validated according to their standard or custom field definitions and applicable locks. On update, omitted fields remain unchanged; an empty string clears an optional standard text field. Null and clearing semantics for custom fields are governed by their field definitions. A `core:` key is valid only when a pre-existing custom field collides with that specific standard API name on the site; otherwise use the unprefixed standard name. This condition depends on site definitions, not on whether the custom field or its value is present in the request or response. The static OpenAPI schema cannot enforce this site-specific condition; the server must enforce it. The standard biography description and descriptionFormat are top-level user properties, not standard profileFields keys. Custom fields are separate and may have the same shortnames.",
                 "properties": {
                     "city": {
                         "description": "Standard field when no custom field collides: City or town. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
@@ -1741,23 +1755,13 @@
                     },
                     "address": {
                         "description": "Standard field when no custom field collides: Address. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "description": {
-                        "description": "Standard field when no custom field collides: Profile description. On reads it is formatted by the user-details API; descriptionFormat identifies its format. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
-                    },
-                    "descriptionFormat": {
-                        "description": "Standard field when no custom field collides: Moodle content format for the profile description; writes must use a supported FORMAT_* value. When a custom field collides, this key instead names that custom field, whose definition determines its value type."
                     }
                 },
                 "additionalProperties": true,
                 "patternProperties": {
-                    "^core:(city|country|institution|department|phone|mobilePhone|address|description)$": {
+                    "^core:(city|country|institution|department|phone|mobilePhone|address)$": {
                         "type": "string",
                         "description": "A standard text field, only when its name collides with an existing custom field on this site."
-                    },
-                    "^core:descriptionFormat$": {
-                        "type": "integer",
-                        "description": "The standard description format, only when its name collides with an existing custom field on this site."
                     }
                 }
             }
