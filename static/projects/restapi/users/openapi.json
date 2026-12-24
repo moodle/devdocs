@@ -549,11 +549,11 @@
         "/user/users/{userId}": {
             "delete": {
                 "summary": "Delete a user",
-                "description": "Delete a Moodle account through the normal account-deletion lifecycle, including enrolment and role cleanup, session invalidation, event emission and authentication-plugin notification. **This does not completely erase personal data.**\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n\n\n- all of:\n  - core_user:user:delete\n\nAll callers also need the system-level `moodle/user:delete` capability.\n\n### Restrictions\n\n- Guest accounts, site administrators and your own account cannot be deleted (`403`).\n- Missing or already-deleted users return `404`.\n\n### Concurrency and result\n\n`If-Match` is optional and uses the ETag from GET `/user/users/{userId}`. A mismatch returns `412` without deletion; without `If-Match`, deletion is unconditional.\n\nSuccess returns `204` with no body. Repeating the request may return `404`; the account remains deleted.",
+                "description": "Delete a Moodle account through the normal account-deletion lifecycle, including enrolment and role cleanup, session invalidation, event emission and authentication-plugin notification. **This does not completely erase personal data.**\n\n### Required OAuth scopes\n\nSatisfy one set:\n\n\n\n- all of:\n  - core_user:user:delete\n\nAll callers also need the system-level `moodle/user:delete` capability.\n\n### Restrictions\n\n- Guest accounts, site administrators and your own account cannot be deleted (`403`).\n- Missing or already-deleted users, and users you cannot see, return `404`.\n\n### Concurrency and result\n\n`If-Match` is optional and uses the ETag from GET `/user/users/{userId}`. A mismatch returns `412` without deletion; without `If-Match`, deletion is unconditional.\n\nSuccess returns `204` with no body. Repeating the request may return `404`; the account remains deleted.",
                 "tags": [
                     "core_user"
                 ],
-                "x-implementation-status": "proposed",
+                "x-implementation-status": "implemented-in-MDL-90236",
                 "parameters": [
                     {
                         "$ref": "#/components/parameters/core--router--parameters--path_user"
@@ -561,7 +561,7 @@
                     {
                         "name": "If-Match",
                         "in": "header",
-                        "description": "Optional ETag of the core user representation. A mismatch returns 412; omitting the header permits unconditional deletion.",
+                        "description": "An optional ETag, as previously returned by this resource. Include the literal double quotes, for example `\"abc123\"`. If supplied, the change is only applied if it matches the current ETag of the resource, otherwise the request fails with a 412 Precondition Failed response. If omitted, the change is applied unconditionally.",
                         "schema": {
                             "type": "string"
                         }
@@ -585,9 +585,6 @@
                     },
                     "412": {
                         "$ref": "#/components/responses/core--router--response--precondition_failed_response"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationFailure"
                     }
                 },
                 "security": [
