@@ -233,7 +233,7 @@ Typically this will include the `moodle-core_availability-form` dependency, and 
 
 The build.json file describes how the YUI compiler will build your YUI module.
 
-YUI modules can be broken down into smaller, succint, pieces of code. This is very useful for larger modules, but rarely necessary in smaller code.
+YUI modules can be broken down into smaller, succinct, pieces of code. This is very useful for larger modules, but rarely necessary in smaller code.
 
 Typically you should only need to set the name of your plugin in this file>
 
@@ -252,7 +252,7 @@ Typically you should only need to set the name of your plugin in this file>
 
 #### yui/src/js/form.js {/* #yuisrcjsformjs */}
 
-This file contains the actual JavaScript code for your plugin. It should follow the below format in order to integrate with the core JavaScript. Additional feautres are available and you can add any extra functions you like to break your code down too.
+This file contains the actual JavaScript code for your plugin. It should follow the below format in order to integrate with the core JavaScript. Additional features are available and you can add any extra functions you like to break your code down too.
 
 ```javascript title="availability/condition/example/yui/src/js/form.js"
 M.availability_name = M.availability_name || {};

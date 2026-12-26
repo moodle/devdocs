@@ -144,7 +144,7 @@ This example adds a settings folder to the navigation API at Site administration
 
 ![The structure of the Assignment plugin in the Settings navigation](./_index/assignmentmenu.png)
 
-An example of adding a navigation folder to a settings.php for a block with a link to the settings page and a external page is bellow.
+An example of adding a navigation folder to a settings.php for a block with a link to the settings page and a external page is below.
 
 ```php
 // Create a submenu in the block menu.
