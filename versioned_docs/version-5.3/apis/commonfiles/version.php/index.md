@@ -34,10 +34,12 @@ This value is used during the installation and upgrade process for diagnostics a
 
 <LanguageProperty
     required
-    types={["integer"]}
+    types={["number"]}
 />
 
-The version number of the plugin. The format is partially date based with the form YYYYMMDDXX where XX is an incremental counter for the given year (YYYY), month (MM) and date (DD) of the plugin version's release. Every new plugin version must have this number increased in this file, which is detected by Moodle core and the upgrade process is triggered.
+The version number of the plugin. This must be a number, either an integer or a float, and must not be a string. Integers are strongly recommended, and floats are only really seen in Moodle core.
+
+The format is partially date based with the form YYYYMMDDXX where XX is an incremental counter for the given year (YYYY), month (MM) and date (DD) of the plugin version's release. Every new plugin version must have this number increased in this file, which is detected by Moodle core and the upgrade process is triggered.
 
 If multiple stable branches of the plugin are maintained, the date part YYYYMMDD should be frozen at the branch forking date and the XX is used for incrementing the value on the given stable branch (allowing up to 100 updates on the given stable branch). The key point is that the version number is always increased both horizontally (within the same stable branch, more recent updates have higher XX than any previous one) and vertically (between any two stable branches, the more recent branch has YYYYMMDD00 higher than the older stable branch). Pay attention to this. It's easy to mess up and hard to fix.
 
@@ -53,12 +55,12 @@ $plugin->version = 2022061700;
 
 <LanguageProperty
     recommended
-    types={["integer"]}
+    types={["number"]}
 />
 
 The requires key specifies the minimum version of Moodle core requires for this plugin to function. It is _not_ possible to install the plugin on an earlier version of Moodle.
 
-Moodle core's version number is defined in the `version.php` file located in the Moodle root directory.
+Moodle core's version number is defined in the `version.php` file located in the Moodle root directory. Core versions are floats of the form `YYYYMMDDRR.XX`, where `RR` is the release increment and `.XX` tracks incremental changes within it (for example `2022041900.00`). The plugin's `requires` value may be given as either an integer or a float, so use a float when you need a specific incremental change of core.
 
 ```php
 // Require Moodle 4.0.0.
