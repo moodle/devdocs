@@ -34,6 +34,22 @@
           },
           "401": {
             "description": "Missing or invalid token."
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "links": {}
           }
         },
         "summary": "List of plugins maintained by the currently authenticated user.",
@@ -63,6 +79,22 @@
           },
           "401": {
             "description": "Missing or invalid token."
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "links": {}
           }
         },
         "summary": "List of purchased plugins by the currently authenticated user.",
@@ -134,7 +166,7 @@
           }
         },
         "summary": "Adds a new version release of a plugin",
-        "description": "Submits a new version of a plugin you have permission to maintain, as `multipart/form-data`.\n\nGive the archive **exactly one** way: upload it in `file`, or point at it over HTTPS in `fileUrl`. Sending both, or neither, is a 422.\n\nThe build number, release name, maturity and supported Moodle versions are read out of the archive's `version.php` — do not send them, they cannot be overridden. The remaining fields are optional and are the only things the archive cannot tell us.\n\nOn success you get **201** with the created version. Its `status` normally reads `in_testing` rather than `uploaded`: submitting a version queues it for automated pre-check straight away, so `uploaded` is never observable. Do not poll for it.\n\nA rejected archive answers **422** with one entry per problem under `violations`. The same shape covers a bad URL, an unreachable one, and an archive over the size limit.",
+        "description": "Submits a new version of a plugin you have permission to maintain, as `multipart/form-data`.\n\nGive the archive **exactly one** way: upload it in `file`, or point at it over HTTPS in `fileUrl`. Sending both, or neither, is a 422.\n\nThe build number, release name, maturity and supported Moodle versions are read out of the archive's `version.php` — do not send them, they cannot be overridden. The remaining fields are optional and are the only things the archive cannot tell us.\n\nOn success you get **201** with the created version. Its `status` normally reads `in_testing` rather than `uploaded`: submitting a version queues it for automated pre-check straight away, so `uploaded` is never observable. Do not poll for it.\n\nA rejected archive answers **422** with one entry per problem under `violations`. The same shape covers a failed upload, a bad or unreachable URL, and an archive over the size limit.",
         "parameters": [
           {
             "name": "frankenStyle",
