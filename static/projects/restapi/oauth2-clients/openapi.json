@@ -195,7 +195,7 @@
             "post": {
                 "summary": "Create an OAuth2 client",
                 "operationId": "createClient",
-                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nRegister a new OAuth2 client with Moodle's authorisation server.\n\nThe client is created `active` and owned by the system context; clients owned by individual users are deferred. Moodle generates `clientIdentifier`, a 32-character lowercase hexadecimal value that the client sends as `client_id` in OAuth2 requests. It cannot be changed.\n\n**No secret is issued.** A confidential client cannot authenticate until you call [Create a client secret](./create-client-secret.api.mdx). Public clients never have secrets.\n\nThe client, its redirect URIs and its scopes are validated and saved together, and the change is recorded in the configuration change log.\n\n### Grant types\n\n- `authorization_code` lets the client act for a user who approves access. The `refresh_token` grant comes with it implicitly. `refresh_token` is never sent and never returned.\n- `client_credentials` lets a confidential client act as itself, without a user. Public clients cannot use it.\n- Public clients must use exactly `[\"authorization_code\"]`, and always require PKCE.\n\n### Validation\n\nEach failed rule returns `422` with one `details[]` entry, in the form `{field, code, message}`. `field` is the request-field path, with array entries written as `field.{n}` (zero-based). Independent failures are collected where practical. Nothing is saved if any rule fails.\n\n- `name`, `grantTypes` and `scopes` are required. A missing one returns `{property}`/`required`. When `grantTypes` includes `authorization_code`, `redirectUris` is required too.\n- `type`: `confidential` or `public`. Defaults to `confidential`.\n- `grantTypes`:\n  - At least one entry, otherwise `grantTypes`/`required`.\n  - Values must be unique: `grantTypes.{n}`/`duplicate`.\n  - Only `authorization_code` and `client_credentials` are accepted. Any other value, including `refresh_token`, returns `grantTypes.{n}`/`invalidvalue`.\n  - Public clients must have exactly `[\"authorization_code\"]`. Sending `client_credentials` for a public client returns `grantTypes.{n}`/`notallowed`.\n- Read-only properties of a client, such as `id` or `clientIdentifier`: `{property}`/`readonlyfield`.\n- `name`: 1 to 255 characters. Empty: `name`/`required`. Too long: `name`/`maxlength`.\n- `description`: a string or `null`.\n- `scopes`: at least one entry, otherwise `scopes`/`required`. Each entry must be a scope registered on the site, such as `core_user:user:read`, otherwise `scopes.{n}`/`invalidscope`. Repeated entries: `scopes.{n}`/`duplicate`.\n- `redirectUris`:\n  - Clients with the `authorization_code` grant must have at least one. An empty list returns `redirectUris`/`required`.\n  - Clients without the `authorization_code` grant cannot have any. A non-empty list returns `redirectUris`/`notallowed`.\n  - Each entry must be an absolute `https` URI, or an `http` URI on a loopback host (`localhost`, `127.0.0.0/8` or `[::1]`), with no fragment ([RFC 6749 §3.1.2](https://www.rfc-editor.org/rfc/rfc6749#section-3.1.2), [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Empty strings are not URIs. Failures: `redirectUris.{n}`/`invalidredirecturi`.\n  - Repeated entries are rejected, not merged: `redirectUris.{n}`/`duplicate`. At authorisation time, redirect URIs are matched exactly, with no prefix or wildcard matching.\n- `pkceRequired`:\n  - `false` is not allowed for public clients: `pkceRequired`/`notallowed`.\n  - It is only valid for clients with the `authorization_code` grant. Otherwise: `pkceRequired`/`notallowed`.\n  - It is never silently ignored.\n- Unknown properties: `{property}`/`unknownfield`.\n- A value of the wrong JSON type, `null` for a non-nullable property, or a value outside an enumeration: `{property}`/`invalidvalue`.\n\n### Result\n\nReturns `201` with the created client and its URL, with its numeric id, in `Location`.\n\nRepeating the request creates another client with a new `clientIdentifier`. `Idempotency-Key` is not supported.",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nRegister a new OAuth2 client with Moodle's authorisation server.\n\nThe client is created `active` and owned by the system context; clients owned by individual users are deferred. Moodle generates `clientIdentifier`, a 32-character lowercase hexadecimal value that the client sends as `client_id` in OAuth2 requests. It cannot be changed.\n\n**No secret is issued.** A confidential client cannot authenticate until you call [Create a client secret](./create-client-secret.api.mdx). Public clients never have secrets.\n\nThe client, its redirect URIs and its scopes are validated and saved together, and the change is recorded in the configuration change log.\n\n### Grant types\n\n- `authorization_code` lets the client act for a user who approves access. The `refresh_token` grant comes with it implicitly. `refresh_token` is never sent and never returned.\n- `client_credentials` lets a confidential client act as itself, without a user. Public clients cannot use it.\n- Public clients must use exactly `[\"authorization_code\"]`, and always require PKCE.\n\n### Validation\n\nValidation has two stages:\n\n1. **Schema checks**, made by the router: the body is a JSON object, required properties are present, no property is unknown or read-only, and each value has the right type, is not too long and is an allowed enumeration value.\n2. **Business rules**, checked only if the first stage passes: every other rule below.\n\nA `422` lists every error found at the stage that failed, so fixing schema errors can reveal business-rule errors. Each failed rule has one `errors[]` entry, in the form `{pointer, code, detail}`. `pointer` is a JSON Pointer to the request property, in URI fragment form, with zero-based array indexes, such as `#/redirectUris/1`. `#/` means the whole request body. Nothing is saved if any rule fails.\n\n- The body must be a JSON object. Malformed JSON: `malformedjson` at `#/`. Valid JSON that is not an object: `invalidvalue` at `#/`. A request with no body returns `400`.\n- `name`, `grantTypes` and `scopes` are required. A missing one returns `missingfield` at `#/{property}`. When `grantTypes` includes `authorization_code`, `redirectUris` is required too; this is a business rule, with the same code.\n- `type`: `confidential` or `public`. Defaults to `confidential`.\n- `grantTypes`:\n  - At least one entry, otherwise `invalidvalue` at `#/grantTypes`.\n  - Values must be unique: `duplicate` at `#/grantTypes/{n}`.\n  - Only `authorization_code` and `client_credentials` are accepted. Any other value, including `refresh_token`, returns `enum` at `#/grantTypes/{n}`.\n  - Public clients must have exactly `[\"authorization_code\"]`. Sending `client_credentials` for a public client returns `notallowed` at `#/grantTypes/{n}`.\n- Read-only properties of a client, such as `id` or `clientIdentifier`: `readonlyfield` at `#/{property}`.\n- `name`: 1 to 255 characters. Empty: `invalidvalue` at `#/name`. Too long: `maxlength` at `#/name`.\n- `description`: a string or `null`.\n- `scopes`: at least one entry, otherwise `invalidvalue` at `#/scopes`. Each entry must be a scope registered on the site, such as `core_user:user:read`, otherwise `invalidscope` at `#/scopes/{n}`. Repeated entries: `duplicate` at `#/scopes/{n}`.\n- `redirectUris`:\n  - Clients with the `authorization_code` grant must have at least one. An empty list returns `invalidvalue` at `#/redirectUris`.\n  - Clients without the `authorization_code` grant cannot have any. A non-empty list returns `notallowed` at `#/redirectUris`.\n  - Each entry must be an absolute `https` URI, or an `http` URI on a loopback host (`localhost`, `127.0.0.0/8` or `[::1]`), with no fragment ([RFC 6749 §3.1.2](https://www.rfc-editor.org/rfc/rfc6749#section-3.1.2), [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Empty strings are not URIs. Failures: `invalidredirecturi` at `#/redirectUris/{n}`.\n  - Repeated entries are rejected, not merged: `duplicate` at `#/redirectUris/{n}`. At authorisation time, redirect URIs are matched exactly, with no prefix or wildcard matching.\n- `pkceRequired`:\n  - `false` is not allowed for public clients: `notallowed` at `#/pkceRequired`.\n  - It is only valid for clients with the `authorization_code` grant. Otherwise: `notallowed` at `#/pkceRequired`.\n  - It is never silently ignored.\n- Unknown properties: `unknownfield` at `#/{property}`.\n- A value of the wrong JSON type, or `null` for a non-nullable property: `invalidvalue` at `#/{property}`. Some scalar values are converted instead of rejected, such as the number `123` for a string. The exception is `null` for `name`, which counts as missing: `missingfield` at `#/name`.\n- A value outside an enumeration: `enum` at `#/{property}`.\n\n### Result\n\nReturns `201` with the created client and its URL, with its numeric id, in `Location`.\n\nRepeating the request creates another client with a new `clientIdentifier`. `Idempotency-Key` is not supported.",
                 "tags": [
                     "core_admin"
                 ],
@@ -344,7 +344,7 @@
             "get": {
                 "summary": "Fetch an OAuth2 client",
                 "operationId": "getClient",
-                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nFetch one OAuth2 client.\n\nThe response carries an `ETag`. Send it in `If-None-Match` to receive an empty `304 Not Modified` when the client is unchanged, or in `If-Match` on [Update an OAuth2 client](./update-client.api.mdx) or [Delete an OAuth2 client](./delete-client.api.mdx) to avoid overwriting a concurrent change.\n\nThe `ETag` changes only when the client's configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so a client being used does not make your ETag stale. It also means that after a `304`, the `lastAccessedAt` in the copy you already hold may be out of date.\n\n`pkceRequired` is `null` when the client does not have the `authorization_code` grant, because PKCE does not apply to it.\n\nAn unknown client returns `404`. A `clientId` that is neither a positive integer nor `identifier:` followed by 32 lowercase hexadecimal characters returns `400`.\n\nClient secrets are not included. Use [List client secrets](./list-client-secrets.api.mdx).",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nFetch one OAuth2 client.\n\nThe response carries an `ETag`. Send it in `If-None-Match` to receive an empty `304 Not Modified` when the client is unchanged, or in `If-Match` on [Update an OAuth2 client](./update-client.api.mdx) or [Delete an OAuth2 client](./delete-client.api.mdx) to avoid overwriting a concurrent change.\n\nThe `ETag` changes only when the client's configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so a client being used does not make your ETag stale. It also means that after a `304`, the `lastAccessedAt` in the copy you already hold may be out of date.\n\n`pkceRequired` is `null` when the client does not have the `authorization_code` grant, because PKCE does not apply to it.\n\nAn unknown client returns `404`. A `clientId` that is neither a positive integer nor `identifier:` followed by 32 lowercase hexadecimal characters also returns `404`. A malformed `If-None-Match` returns `400`.\n\nClient secrets are not included. Use [List client secrets](./list-client-secrets.api.mdx).",
                 "tags": [
                     "core_admin"
                 ],
@@ -434,7 +434,7 @@
             "patch": {
                 "summary": "Update an OAuth2 client",
                 "operationId": "updateClient",
-                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nChange the supplied properties of an OAuth2 client. **Omitted properties are unchanged.**\n\nYou can change `name`, `description`, `pkceRequired`, `scopes`, `redirectUris` and `status`. Send `description: null` to clear the description. At least one property must be supplied: an empty object returns `422`.\n\n- `redirectUris` **replaces the whole list**. To add or remove one URI, send the complete new list.\n- `id`, `clientIdentifier`, `type` and `grantTypes` are fixed when the client is created. You can send any of them with its current value, for example when a form submits every field, and it has no effect. A different value returns `422` with code `readonlyfield`. To change a fixed property, create a new client.\n- `createdAt`, `modifiedAt` and `lastAccessedAt` are maintained by the server. They are accepted with any value and ignored.\n- All changes in one request are validated against the client's stored `type` and `grantTypes`, then applied together. If any check fails, nothing is changed.\n\n### Disabling and reactivating\n\n`status` describes the state you want; it is not a command. Setting it to the client's current value does nothing and has no side effects.\n\nChanging `status` from `active` to `disabled` blocks new authorisation requests and token requests. It also has two separate effects:\n\n- **Tokens:** the client's access tokens, refresh tokens and unused authorisation codes are revoked immediately and permanently. Reactivating the client does not restore them, so users must authorise the client again, and machine-to-machine clients must request new tokens.\n- **Secrets:** the client's secrets are not revoked. They are kept, but cannot be used while the client is disabled. They work again after reactivation, as long as they have not expired.\n\nChanging `status` from `disabled` to `active` lets the client make authorisation requests and token requests again. Tokens revoked when it was disabled stay revoked. Its secrets work again, except any that have expired or that were revoked individually with [Revoke a client secret](./revoke-client-secret.api.mdx).\n\n### Validation\n\nEach failed rule returns `422` with one `details[]` entry, in the form `{field, code, message}`. `field` is the request-field path, with array entries written as `field.{n}` (zero-based). Independent failures are collected where practical. Nothing is saved if any rule fails.\n\nThe rules apply to the supplied properties, checked against the client's stored type and grant types. Omitted properties are not checked.\n\n- The body must contain at least one property. An empty object returns `422` and changes nothing.\n\n- `id`, `clientIdentifier`, `type` and `grantTypes`: the current value is accepted and changes nothing. A different value: `{property}`/`readonlyfield`. The order of `grantTypes` does not matter.\n- `createdAt`, `modifiedAt` and `lastAccessedAt`: any value is accepted and ignored.\n- `name`: 1 to 255 characters. Empty: `name`/`required`. Too long: `name`/`maxlength`.\n- `description`: a string or `null`.\n- `scopes`: at least one entry, otherwise `scopes`/`required`. Each entry must be a scope registered on the site, such as `core_user:user:read`, otherwise `scopes.{n}`/`invalidscope`. Repeated entries: `scopes.{n}`/`duplicate`.\n- `redirectUris`:\n  - Clients with the `authorization_code` grant must have at least one. An empty list returns `redirectUris`/`required`.\n  - Clients without the `authorization_code` grant cannot have any. An empty list, their current value, is accepted. A non-empty list returns `redirectUris`/`notallowed`.\n  - Each entry must be an absolute `https` URI, or an `http` URI on a loopback host (`localhost`, `127.0.0.0/8` or `[::1]`), with no fragment ([RFC 6749 §3.1.2](https://www.rfc-editor.org/rfc/rfc6749#section-3.1.2), [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Empty strings are not URIs. Failures: `redirectUris.{n}`/`invalidredirecturi`.\n  - Repeated entries are rejected, not merged: `redirectUris.{n}`/`duplicate`. At authorisation time, redirect URIs are matched exactly, with no prefix or wildcard matching.\n- `pkceRequired`:\n  - `false` is not allowed for public clients: `pkceRequired`/`notallowed`.\n  - It does not apply to clients without the `authorization_code` grant. `null`, their current value, is accepted. `true` or `false` returns `pkceRequired`/`notallowed`.\n  - `null` is not allowed for clients with the `authorization_code` grant: `pkceRequired`/`invalidvalue`.\n  - It is never silently ignored.\n- Unknown properties: `{property}`/`unknownfield`.\n- A value of the wrong JSON type, `null` for a non-nullable property, or a value outside an enumeration: `{property}`/`invalidvalue`.\n\n### Concurrency and result\n\n`If-Match` is optional and takes the ETag from [Fetch an OAuth2 client](./get-client.api.mdx). A stale ETag returns `412` and nothing is changed. Requests without `If-Match` are unconditional: the last write wins.\n\n`If-Match` uses strong comparison: a weak tag (`W/\"...\"`) never matches.\n\nIf two requests that would each change the client send the same `If-Match`, exactly one succeeds and the other returns `412`. There are two exceptions:\n\n- If a deletion succeeds first, the client no longer exists, so the other request returns `404`.\n- An update that changes nothing, because every supplied value equals the stored one or is ignored, keeps the ETag, so another request with the same tag can still succeed.\n\nA request that returns `412` changes nothing and revokes no tokens or authorisation codes.\n\nIf the client is temporarily busy, the request returns `503` with code `resourcebusy`, and nothing is changed. Retry after the interval in the `Retry-After` header.\n\nThe `ETag` changes only when the client's configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so a client being used does not make your ETag stale. A `304` from [Fetch an OAuth2 client](./get-client.api.mdx) can therefore leave you with an out-of-date `lastAccessedAt`.\n\nSuccess returns `200` with the updated client and its current `ETag`. `modifiedAt` changes when any stored value changes. Each change is recorded in the configuration change log.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/disable` and `POST /api/rest/v2/admin/oauth2/server/clients/{client}/reactivate`, which are deprecated. Send `{\"status\": \"disabled\"}` or `{\"status\": \"active\"}` instead.\n\nThe 5.3 routes returned `200` with `{\"success\": true}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns the updated client and requires only `core_admin:config:write`.",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nChange the supplied properties of an OAuth2 client. **Omitted properties are unchanged.**\n\nYou can change `name`, `description`, `pkceRequired`, `scopes`, `redirectUris` and `status`. Send `description: null` to clear the description. At least one property must be supplied: an empty object returns `422` with code `nofields`.\n\n- `redirectUris` **replaces the whole list**. To add or remove one URI, send the complete new list.\n- `id`, `clientIdentifier`, `type` and `grantTypes` are fixed when the client is created. You can send any of them with its current value, for example when a form submits every field, and it has no effect. A different value returns `422` with code `readonlyfield`. To change a fixed property, create a new client.\n- `createdAt`, `modifiedAt` and `lastAccessedAt` are maintained by the server. They are accepted with any value and ignored.\n- All changes in one request are validated against the client's stored `type` and `grantTypes`, then applied together. If any check fails, nothing is changed.\n\n### Disabling and reactivating\n\n`status` describes the state you want; it is not a command. Setting it to the client's current value does nothing and has no side effects.\n\nChanging `status` from `active` to `disabled` blocks new authorisation requests and token requests. It also has two separate effects:\n\n- **Tokens:** the client's access tokens, refresh tokens and unused authorisation codes are revoked immediately and permanently. Reactivating the client does not restore them, so users must authorise the client again, and machine-to-machine clients must request new tokens.\n- **Secrets:** the client's secrets are not revoked. They are kept, but cannot be used while the client is disabled. They work again after reactivation, as long as they have not expired.\n\nChanging `status` from `disabled` to `active` lets the client make authorisation requests and token requests again. Tokens revoked when it was disabled stay revoked. Its secrets work again, except any that have expired or that were revoked individually with [Revoke a client secret](./revoke-client-secret.api.mdx).\n\n### Validation\n\nValidation has two stages:\n\n1. **Schema checks**, made by the router: the body is a JSON object, required properties are present, no property is unknown, and each value has the right type, is not too long and is an allowed enumeration value.\n2. **Business rules**, checked only if the first stage passes: every other rule below.\n\nA `422` lists every error found at the stage that failed, so fixing schema errors can reveal business-rule errors. Each failed rule has one `errors[]` entry, in the form `{pointer, code, detail}`. `pointer` is a JSON Pointer to the request property, in URI fragment form, with zero-based array indexes, such as `#/redirectUris/1`. `#/` means the whole request body. Nothing is saved if any rule fails.\n\nThe rules apply to the supplied properties, checked against the client's stored type and grant types. Omitted properties are not checked.\n\n- The body must be a JSON object. Malformed JSON: `malformedjson` at `#/`. Valid JSON that is not an object: `invalidvalue` at `#/`. A request with no body returns `400`.\n- The body must contain at least one property. An empty object: `nofields` at `#/`.\n- `id`, `clientIdentifier`, `type` and `grantTypes`: the current value is accepted and changes nothing. A different value: `readonlyfield` at `#/{property}`. The order of `grantTypes` does not matter.\n- `createdAt`, `modifiedAt` and `lastAccessedAt`: any value is accepted and ignored.\n- `name`: 1 to 255 characters. Empty: `invalidvalue` at `#/name`. Too long: `maxlength` at `#/name`.\n- `description`: a string or `null`.\n- `scopes`: at least one entry, otherwise `invalidvalue` at `#/scopes`. Each entry must be a scope registered on the site, such as `core_user:user:read`, otherwise `invalidscope` at `#/scopes/{n}`. Repeated entries: `duplicate` at `#/scopes/{n}`.\n- `redirectUris`:\n  - Clients with the `authorization_code` grant must have at least one. An empty list returns `invalidvalue` at `#/redirectUris`.\n  - Clients without the `authorization_code` grant cannot have any. An empty list, their current value, is accepted. A non-empty list returns `notallowed` at `#/redirectUris`.\n  - Each entry must be an absolute `https` URI, or an `http` URI on a loopback host (`localhost`, `127.0.0.0/8` or `[::1]`), with no fragment ([RFC 6749 §3.1.2](https://www.rfc-editor.org/rfc/rfc6749#section-3.1.2), [RFC 8252 §7.3](https://www.rfc-editor.org/rfc/rfc8252#section-7.3)). Empty strings are not URIs. Failures: `invalidredirecturi` at `#/redirectUris/{n}`.\n  - Repeated entries are rejected, not merged: `duplicate` at `#/redirectUris/{n}`. At authorisation time, redirect URIs are matched exactly, with no prefix or wildcard matching.\n- `pkceRequired`:\n  - `false` is not allowed for public clients: `notallowed` at `#/pkceRequired`.\n  - It does not apply to clients without the `authorization_code` grant. `null`, their current value, is accepted. `true` or `false` returns `notallowed` at `#/pkceRequired`.\n  - `null` is not allowed for clients with the `authorization_code` grant: `invalidvalue` at `#/pkceRequired`.\n  - It is never silently ignored.\n- Unknown properties: `unknownfield` at `#/{property}`.\n- A value of the wrong JSON type, or `null` for a non-nullable property: `invalidvalue` at `#/{property}`. Some scalar values are converted instead of rejected, such as the number `123` for a string.\n- A value outside an enumeration: `enum` at `#/{property}`, or at `#/grantTypes/{n}` for an entry in `grantTypes`.\n\n### Concurrency and result\n\n`If-Match` is optional and takes the ETag from [Fetch an OAuth2 client](./get-client.api.mdx). A stale ETag returns `412` and nothing is changed. Requests without `If-Match` are unconditional: the last write wins.\n\n`If-Match` uses strong comparison: a weak tag (`W/\"...\"`) never matches. A malformed `If-Match` returns `400`.\n\nIf two requests that would each change the client send the same `If-Match`, exactly one succeeds and the other returns `412`. There are two exceptions:\n\n- If a deletion succeeds first, the client no longer exists, so the other request returns `404`.\n- An update that changes nothing, because every supplied value equals the stored one or is ignored, keeps the ETag, so another request with the same tag can still succeed.\n\nA request that returns `412` changes nothing and revokes no tokens or authorisation codes.\n\nIf another change to the client is still in progress, the request can return `409` with code `locktimeout`. Nothing was changed, and the request can be retried.\n\nThe `ETag` changes only when the client's configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so a client being used does not make your ETag stale. A `304` from [Fetch an OAuth2 client](./get-client.api.mdx) can therefore leave you with an out-of-date `lastAccessedAt`.\n\nSuccess returns `200` with the updated client and its current `ETag`. `modifiedAt` changes when any stored value changes. Each change is recorded in the configuration change log.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/disable` and `POST /api/rest/v2/admin/oauth2/server/clients/{client}/reactivate`, which are deprecated. Send `{\"status\": \"disabled\"}` or `{\"status\": \"active\"}` instead.\n\nThe 5.3 routes returned `200` with `{\"success\": true}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns the updated client and requires only `core_admin:config:write`.",
                 "tags": [
                     "core_admin"
                 ],
@@ -584,14 +584,14 @@
                     "404": {
                         "$ref": "#/components/responses/core--router--response--not_found_response"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/ClientLocked"
+                    },
                     "412": {
                         "$ref": "#/components/responses/core--router--response--precondition_failed_response"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationFailure"
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/ResourceBusy"
                     }
                 },
                 "security": [
@@ -611,7 +611,7 @@
             "delete": {
                 "summary": "Delete an OAuth2 client",
                 "operationId": "deleteClient",
-                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nPermanently delete an OAuth2 client and everything that belongs to it. **This cannot be undone.**\n\nThe client must be disabled first, so that a live integration cannot be destroyed in one step. Deleting an active client returns `409` with code `clientnotdisabled`, and nothing is deleted. Disable it with [Update an OAuth2 client](./update-client.api.mdx) (`{\"status\": \"disabled\"}`) first.\n\nThe following are deleted together:\n\n- the client record;\n- its redirect URIs;\n- all of its secrets, including revoked and expired ones;\n- all of its access tokens and refresh tokens;\n- all of its authorisation codes;\n- every user's approval of the client's scopes.\n\nThe deletion is recorded in the configuration change log.\n\n### Concurrency\n\n`If-Match` is optional and takes the ETag from [Fetch an OAuth2 client](./get-client.api.mdx). A stale ETag returns `412` and nothing is deleted. Requests without `If-Match` are unconditional: the last write wins, so the client is deleted even if it changed after you read it.\n\n`If-Match` uses strong comparison: a weak tag (`W/\"...\"`) never matches.\n\nIf two requests that would each change or delete the client send the same `If-Match`, exactly one succeeds and the other returns `412`. There are two exceptions:\n\n- If a deletion succeeds first, the client no longer exists, so the other request returns `404`.\n- An update that changes nothing keeps the ETag, so a deletion with the same tag can still succeed.\n\nIf the client is temporarily busy, the request returns `503` with code `resourcebusy`, and nothing is changed. Retry after the interval in the `Retry-After` header.\n\nThe `ETag` changes only when the client's configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so a client being used does not make your ETag stale. A `304` from [Fetch an OAuth2 client](./get-client.api.mdx) can therefore leave you with an out-of-date `lastAccessedAt`.\n\nSuccess returns `204` with no body. Repeating the request returns `404`; the client stays deleted.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/delete`, which is deprecated.\n\nThe 5.3 route returned `200` with `{\"success\": true}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns `204`, requires only `core_admin:config:write`, and returns `409` with code `clientnotdisabled` for an active client.",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nPermanently delete an OAuth2 client and everything that belongs to it. **This cannot be undone.**\n\nThe client must be disabled first, so that a live integration cannot be destroyed in one step. Deleting an active client returns `409` with code `clientnotdisabled`, and nothing is deleted. Disable it with [Update an OAuth2 client](./update-client.api.mdx) (`{\"status\": \"disabled\"}`) first.\n\nThe following are deleted together:\n\n- the client record;\n- its redirect URIs;\n- all of its secrets, including revoked and expired ones;\n- all of its access tokens and refresh tokens;\n- all of its authorisation codes;\n- every user's approval of the client's scopes.\n\nThe deletion is recorded in the configuration change log.\n\n### Concurrency\n\n`If-Match` is optional and takes the ETag from [Fetch an OAuth2 client](./get-client.api.mdx). A stale ETag returns `412` and nothing is deleted. Requests without `If-Match` are unconditional: the last write wins, so the client is deleted even if it changed after you read it.\n\n`If-Match` uses strong comparison: a weak tag (`W/\"...\"`) never matches. A malformed `If-Match` returns `400`.\n\nIf two requests that would each change or delete the client send the same `If-Match`, exactly one succeeds and the other returns `412`. There are two exceptions:\n\n- If a deletion succeeds first, the client no longer exists, so the other request returns `404`.\n- An update that changes nothing keeps the ETag, so a deletion with the same tag can still succeed.\n\nIf another change to the client is still in progress, the request can return `409` with code `locktimeout`. Nothing was changed, and the request can be retried.\n\nThe `ETag` changes only when the client's configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so a client being used does not make your ETag stale. A `304` from [Fetch an OAuth2 client](./get-client.api.mdx) can therefore leave you with an out-of-date `lastAccessedAt`.\n\nSuccess returns `204` with no body. Repeating the request returns `404`; the client stays deleted.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/delete`, which is deprecated.\n\nThe 5.3 route returned `200` with `{\"success\": true}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns `204`, requires only `core_admin:config:write`, and returns `409` with code `clientnotdisabled` for an active client.",
                 "tags": [
                     "core_admin"
                 ],
@@ -650,9 +650,6 @@
                     },
                     "412": {
                         "$ref": "#/components/responses/core--router--response--precondition_failed_response"
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/ResourceBusy"
                     }
                 },
                 "security": [
@@ -674,7 +671,7 @@
             "get": {
                 "summary": "List client secrets",
                 "operationId": "listClientSecrets",
-                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nList a confidential client's secrets.\n\n**The response never contains the secret value or the secret hash.** A secret is only shown once, in the response to [Create a client secret](./create-client-secret.api.mdx).\n\n- By default, only `active` secrets are returned. A client has at most two.\n- With `includeInactive=true`, `revoked` and `expired` secrets are included too. Revoked secrets are kept until the client is deleted.\n- Secrets are listed newest first.\n- `page` and `pageSize` apply to `items` only, with the standard defaults.\n\nA secret's `status` describes the secret alone. The active secrets of a disabled client still show as `active`, but they cannot be used until the client is reactivated. Public clients have no secrets, so this returns an empty list for them.\n\n### Extends 5.3 route\n\nThis is the 5.3 route, `GET /api/rest/v2/admin/oauth2/server/clients/{client}/secrets`, extended in place. It is not deprecated.\n\n- `items` and `pagination` are new. They are the contract to use: `Secret` objects with ISO 8601 timestamps, paged with `page` and `pageSize`.\n- `secrets` is a map of `LegacySecretRecord` objects keyed by secret id, with the 5.3 field names and Unix timestamps, kept for existing callers. It is always the full, unpaged list. It is **deprecated**, and is removed in the next major version.\n- `includeInactive` is the new filter name. The 5.3 name, `includeinactive`, is kept as a **deprecated** alias, and is removed in the next major version. Sending both with different values returns `422` with `incompatibleoptions`.\n- `{clientId}` also accepts `identifier:<clientIdentifier>`.\n- Only `core_admin:config:read` is required. The 5.3 route required `core_admin:config:write` too.",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:read\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nList a confidential client's secrets.\n\n**The response never contains the secret value or the secret hash.** A secret is only shown once, in the response to [Create a client secret](./create-client-secret.api.mdx).\n\n- By default, only `active` secrets are returned. A client has at most two.\n- With `includeInactive=true`, `revoked` and `expired` secrets are included too. Revoked secrets are kept until the client is deleted.\n- Secrets are listed newest first.\n- `page` and `pageSize` apply to `items` only, with the standard defaults.\n\nA secret's `status` describes the secret alone. The active secrets of a disabled client still show as `active`, but they cannot be used until the client is reactivated. Public clients have no secrets, so this returns an empty list for them.\n\n### Extends 5.3 route\n\nThis is the 5.3 route, `GET /api/rest/v2/admin/oauth2/server/clients/{client}/secrets`, extended in place. It is not deprecated.\n\n- `items` and `pagination` are new. They are the contract to use: `Secret` objects with ISO 8601 timestamps, paged with `page` and `pageSize`.\n- `secrets` is a map of `LegacySecretRecord` objects keyed by secret id, with the 5.3 field names and Unix timestamps, kept for existing callers. It is always the full, unpaged list. It is **deprecated**, and is removed in the next major version.\n- `includeInactive` is the new filter name. The 5.3 name, `includeinactive`, is kept as a **deprecated** alias, and is removed in the next major version. Send only one of them: sending both with different values returns `400`. Sending both with the same value is accepted.\n- `{clientId}` also accepts `identifier:<clientIdentifier>`.\n- Only `core_admin:config:read` is required. The 5.3 route required `core_admin:config:write` too.",
                 "tags": [
                     "core_admin"
                 ],
@@ -696,7 +693,7 @@
                         "name": "includeinactive",
                         "in": "query",
                         "deprecated": true,
-                        "description": "**Deprecated** alias of `includeInactive`, kept from 5.3, and removed in the next major version. If both are sent with different values, the request returns `422` with `incompatibleoptions`.",
+                        "description": "**Deprecated** alias of `includeInactive`, kept from 5.3, and removed in the next major version. If both are sent with different values, the request returns `400`.",
                         "schema": {
                             "type": "boolean"
                         }
@@ -772,7 +769,29 @@
                         }
                     },
                     "400": {
-                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
+                        "description": "Bad Request. A query parameter is invalid, or `includeInactive` and its deprecated alias `includeinactive` were both sent with different values.",
+                        "content": {
+                            "application/problem+json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
+                                },
+                                "examples": {
+                                    "conflictingFilters": {
+                                        "summary": "Conflicting filter values",
+                                        "description": "Requested with ?includeInactive=true&includeinactive=false.",
+                                        "value": {
+                                            "type": "about:blank",
+                                            "title": "Bad Request",
+                                            "status": 400,
+                                            "detail": "Invalid parameter value detected",
+                                            "instance": "/api/rest/v2/admin/oauth2/server/clients/42/secrets",
+                                            "message": "Invalid parameter value detected",
+                                            "errorcode": "invalidparameter"
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
@@ -782,36 +801,6 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/core--router--response--not_found_response"
-                    },
-                    "422": {
-                        "description": "`includeInactive` and its deprecated alias `includeinactive` were both sent, with different values.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ValidationProblem"
-                                },
-                                "examples": {
-                                    "incompatibleOptions": {
-                                        "summary": "Conflicting filter values",
-                                        "description": "Requested with ?includeInactive=true&includeinactive=false.",
-                                        "value": {
-                                            "type": "about:blank",
-                                            "title": "Unprocessable Content",
-                                            "status": 422,
-                                            "code": "validationerror",
-                                            "detail": "Some fields are invalid.",
-                                            "details": [
-                                                {
-                                                    "field": "includeinactive",
-                                                    "code": "incompatibleoptions",
-                                                    "message": "includeinactive is a deprecated alias of includeInactive, and the two have different values."
-                                                }
-                                            ]
-                                        }
-                                    }
-                                }
-                            }
-                        }
                     }
                 },
                 "security": [
@@ -831,7 +820,7 @@
             "post": {
                 "summary": "Create a client secret",
                 "operationId": "createClientSecret",
-                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nGenerate a new secret for a confidential client.\n\n**The plain-text secret is returned only in this `201` response.** Moodle stores only a hash, so the secret cannot be retrieved again. Store it immediately. If it is lost, create another and revoke the lost one. The response has `Cache-Control: no-store`.\n\n- Send no request body. If a JSON body is sent, every property in it is rejected with `422` (`unknownfield`).\n- Secrets expire one year after they are created.\n- A client can hold at most **two** active secrets. That allows rotation: create a second secret, move the client to it, then [revoke](./revoke-client-secret.api.mdx) the old one. Revoked and expired secrets do not count. A third returns `409` with code `secretlimitreached`.\n- Public clients cannot keep a secret, so they are never issued one: `409` with code `clientnotconfidential`.\n- Creating a secret queues a notice to every user with `moodle/site:manageoauth2clients`, including site administrators. The notice names the client and the expiry date; it never contains the secret. Notices are sent in the background, and a failure to send one does not affect this response.\n- The creation is recorded in the configuration change log.\n\n- A disabled client cannot be issued a secret: `409` with code `clientdisabled`. Reactivate it with [Update an OAuth2 client](./update-client.api.mdx) first.\n\nRetries are not de-duplicated: repeating the request creates another secret and sends another notice. Once the client has two active secrets, repeats return `409` with code `secretlimitreached`.\n\n`Idempotency-Key` is not supported. Replaying the response for a repeated key would mean storing the plain-text secret. A retry therefore creates a new secret, and the two-secret limit caps how many a run of retries can create.\n\nConcurrent requests for the same client cannot take the client past two active secrets. If the client is temporarily busy, the request returns `503` with code `resourcebusy`, and nothing is changed. Retry after the interval in the `Retry-After` header.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/secrets/create`, which is deprecated.\n\nThe 5.3 route returned `200` with `{\"secret\": \"...\"}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns `201` with `Location`, `Cache-Control: no-store` and `{id, secret, expiresAt}`, and requires only `core_admin:config:write`. Disabled clients, public clients and clients at the secret limit return `409` with a documented `code`.",
+                "description": "### Required OAuth scopes\n\nSatisfy one set:\n\n- all of:\n  - core_admin:config:write\n\nAll callers also need the `moodle/site:manageoauth2clients` capability in the system context. Without it, the request returns `403`.\n\n### Behaviour\n\nGenerate a new secret for a confidential client.\n\n**The plain-text secret is returned only in this `201` response.** Moodle stores only a hash, so the secret cannot be retrieved again. Store it immediately. If it is lost, create another and revoke the lost one. The response has `Cache-Control: no-store`.\n\n- This operation takes no request body. If one is sent, it is ignored.\n- Secrets expire one year after they are created.\n- A client can hold at most **two** active secrets. That allows rotation: create a second secret, move the client to it, then [revoke](./revoke-client-secret.api.mdx) the old one. Revoked and expired secrets do not count. A third returns `409` with code `secretlimitreached`.\n- Public clients cannot keep a secret, so they are never issued one: `409` with code `clientnotconfidential`.\n- Creating a secret queues a notice to every user with `moodle/site:manageoauth2clients`, including site administrators. The notice names the client and the expiry date; it never contains the secret. Notices are sent in the background, and a failure to send one does not affect this response.\n- The creation is recorded in the configuration change log.\n\n- A disabled client cannot be issued a secret: `409` with code `clientdisabled`. Reactivate it with [Update an OAuth2 client](./update-client.api.mdx) first.\n\nRetries are not de-duplicated: repeating the request creates another secret and sends another notice. Once the client has two active secrets, repeats return `409` with code `secretlimitreached`.\n\n`Idempotency-Key` is not supported. Replaying the response for a repeated key would mean storing the plain-text secret. A retry therefore creates a new secret, and the two-secret limit caps how many a run of retries can create.\n\nConcurrent requests for the same client cannot take the client past two active secrets. If another change to the client is still in progress, the request can return `409` with code `locktimeout`. Nothing was changed, and the request can be retried.\n\n### Replaces 5.3 route\n\nReplaces `POST /api/rest/v2/admin/oauth2/server/clients/{client}/secrets/create`, which is deprecated.\n\nThe 5.3 route returned `200` with `{\"secret\": \"...\"}` and required both `core_admin:config:read` and `core_admin:config:write`. This operation returns `201` with `Location`, `Cache-Control: no-store` and `{id, secret, expiresAt}`, and requires only `core_admin:config:write`. Disabled clients, public clients and clients at the secret limit return `409` with a documented `code`.",
                 "tags": [
                     "core_admin"
                 ],
@@ -877,9 +866,6 @@
                             }
                         }
                     },
-                    "400": {
-                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
-                    },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
@@ -891,38 +877,6 @@
                     },
                     "409": {
                         "$ref": "#/components/responses/SecretNotIssued"
-                    },
-                    "422": {
-                        "description": "A request body was sent. This operation takes no body, so every property is rejected with `unknownfield`. No secret is created.",
-                        "content": {
-                            "application/problem+json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ValidationProblem"
-                                },
-                                "examples": {
-                                    "unexpectedBody": {
-                                        "summary": "A property was sent in the request body",
-                                        "value": {
-                                            "type": "about:blank",
-                                            "title": "Unprocessable Content",
-                                            "status": 422,
-                                            "code": "validationerror",
-                                            "detail": "Some fields are invalid.",
-                                            "details": [
-                                                {
-                                                    "field": "expiresAt",
-                                                    "code": "unknownfield",
-                                                    "message": "This operation does not accept a request body."
-                                                }
-                                            ]
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/ResourceBusy"
                     }
                 },
                 "security": [
@@ -980,9 +934,6 @@
                             }
                         }
                     },
-                    "400": {
-                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
-                    },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
                     },
@@ -1026,9 +977,6 @@
                 "responses": {
                     "204": {
                         "description": "The secret is revoked. No response body."
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/core--router--response--invalid_parameter_response"
                     },
                     "401": {
                         "$ref": "#/components/responses/Unauthenticated"
@@ -1657,39 +1605,34 @@
                         "type": "object",
                         "required": [
                             "status",
-                            "code",
-                            "details"
+                            "errors"
                         ],
                         "properties": {
                             "status": {
                                 "type": "integer",
                                 "const": 422
                             },
-                            "code": {
-                                "type": "string",
-                                "const": "validationerror"
-                            },
-                            "details": {
+                            "errors": {
                                 "type": "array",
                                 "minItems": 1,
                                 "items": {
                                     "type": "object",
                                     "required": [
-                                        "field",
+                                        "pointer",
                                         "code",
-                                        "message"
+                                        "detail"
                                     ],
                                     "properties": {
-                                        "field": {
+                                        "pointer": {
                                             "type": "string",
-                                            "description": "Request-field path using camelCase API names, with dotted nesting and zero-based array indexes, for example `name`, `scopes.0` or `redirectUris.1`."
+                                            "description": "A JSON Pointer, in URI fragment form, to the request member, using camelCase API names and zero-based array indexes, for example `#/name`, `#/scopes/0` or `#/redirectUris/1`. `#/` means the whole request body."
                                         },
                                         "code": {
                                             "type": "string",
-                                            "pattern": "^[a-z][a-z0-9]*$",
-                                            "description": "Stable, non-localised validation identifier. Codes used by these endpoints: `required`, `maxlength`, `invalidvalue`, `duplicate`, `notallowed`, `invalidscope`, `invalidredirecturi`, `unknownfield`, `readonlyfield`, `incompatibleoptions`."
+                                            "pattern": "^[a-zA-Z0-9]*$",
+                                            "description": "Stable, non-localised problem code. Codes used by these endpoints: `missingfield`, `enum`, `maxlength`, `invalidvalue`, `duplicate`, `notallowed`, `invalidscope`, `invalidredirecturi`, `unknownfield`, `readonlyfield`, `nofields`, `malformedjson`."
                                         },
-                                        "message": {
+                                        "detail": {
                                             "type": "string",
                                             "description": "Human-readable explanation, which may be translated. Do not echo secrets."
                                         }
@@ -1699,10 +1642,10 @@
                         }
                     }
                 ],
-                "description": "Well-formed input failed validation. Collect independent errors where practical, without guaranteeing an exhaustive list. Never echo client secrets."
+                "description": "RFC 9457 problem details listing the validation problems found, each pointing at its request member. The problem codes are in `errors`; there is no top-level `code`. Validation has two stages: schema checks, then business rules. `errors` lists every error found at the stage that failed. Never echo client secrets."
             },
             "ClientConflictProblem": {
-                "description": "The client's current state prevents the operation. Nothing is changed.",
+                "description": "The client's current state, or another change in progress, prevents the operation. Nothing is changed. The conflict code is in `errors`; there is no top-level `code`.",
                 "x-implementation-status": "proposed",
                 "allOf": [
                     {
@@ -1712,22 +1655,46 @@
                         "type": "object",
                         "required": [
                             "status",
-                            "code"
+                            "errors"
                         ],
                         "properties": {
                             "status": {
                                 "type": "integer",
                                 "const": 409
                             },
-                            "code": {
-                                "type": "string",
-                                "enum": [
-                                    "clientnotdisabled",
-                                    "clientdisabled",
-                                    "clientnotconfidential",
-                                    "secretlimitreached"
-                                ],
-                                "description": "`clientnotdisabled`: the client must be disabled before it can be deleted. `clientdisabled`: a disabled client cannot be issued a secret. `clientnotconfidential`: public clients cannot have secrets. `secretlimitreached`: the client already has two active secrets."
+                            "errors": {
+                                "type": "array",
+                                "minItems": 1,
+                                "items": {
+                                    "type": "object",
+                                    "required": [
+                                        "pointer",
+                                        "code",
+                                        "detail"
+                                    ],
+                                    "properties": {
+                                        "pointer": {
+                                            "type": "string",
+                                            "const": "#/",
+                                            "description": "Always `#/`: the conflict is with the client, not with a request property."
+                                        },
+                                        "code": {
+                                            "type": "string",
+                                            "enum": [
+                                                "clientnotdisabled",
+                                                "clientdisabled",
+                                                "clientnotconfidential",
+                                                "secretlimitreached",
+                                                "locktimeout"
+                                            ],
+                                            "description": "`clientnotdisabled`: the client must be disabled before it can be deleted. `clientdisabled`: a disabled client cannot be issued a secret. `clientnotconfidential`: public clients cannot have secrets. `secretlimitreached`: the client already has two active secrets. `locktimeout`: another change to the client is in progress; the request can be retried."
+                                        },
+                                        "detail": {
+                                            "type": "string",
+                                            "description": "Human-readable explanation, which may be translated."
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1802,33 +1769,6 @@
                         "description": "`1` once the secret's expiry has been processed, otherwise `0`."
                     }
                 }
-            },
-            "ResourceBusyProblem": {
-                "description": "The resource is temporarily busy. Nothing was changed.",
-                "x-implementation-status": "proposed",
-                "allOf": [
-                    {
-                        "$ref": "#/components/schemas/core--router--schema--objects--problem_response_schema"
-                    },
-                    {
-                        "type": "object",
-                        "required": [
-                            "status",
-                            "code"
-                        ],
-                        "properties": {
-                            "status": {
-                                "type": "integer",
-                                "const": 503
-                            },
-                            "code": {
-                                "type": "string",
-                                "const": "resourcebusy",
-                                "description": "`resourcebusy`: the resource is temporarily busy. Retry after the `Retry-After` interval."
-                            }
-                        }
-                    }
-                ]
             }
         },
         "responses": {
@@ -1886,7 +1826,7 @@
                 }
             },
             "ValidationFailure": {
-                "description": "Well-formed input failed field validation: required fields that are missing or empty, unknown fields, fixed or read-only fields that cannot be set or changed, invalid values, or values that the client's type or grant types do not allow. Permission failures use `403`; state conflicts use `409`. Nothing is changed.",
+                "description": "The request body failed validation: malformed JSON, a body that is not an object, an update with no fields, required fields that are missing or empty, unknown fields, fixed or read-only fields that cannot be set or changed, invalid values, or values that the client's type or grant types do not allow. Permission failures use `403`; state conflicts use `409`. Nothing is changed.",
                 "content": {
                     "application/problem+json": {
                         "schema": {
@@ -1895,23 +1835,25 @@
                         "examples": {
                             "missingRedirectUri": {
                                 "summary": "authorization_code without a redirect URI",
-                                "description": "A field-level code remains stable even when the human-readable message is translated.",
+                                "description": "A problem code remains stable even when the human-readable detail is translated.",
                                 "value": {
                                     "type": "about:blank",
-                                    "title": "Unprocessable Content",
+                                    "title": "Unprocessable Entity",
                                     "status": 422,
-                                    "code": "validationerror",
-                                    "detail": "Some fields are invalid.",
-                                    "details": [
+                                    "detail": "The request contains invalid values.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients",
+                                    "message": "The request contains invalid values.",
+                                    "errorcode": "unprocessableentity",
+                                    "errors": [
                                         {
-                                            "field": "redirectUris",
-                                            "code": "required",
-                                            "message": "Clients with the authorization_code grant need at least one redirect URI."
+                                            "pointer": "#/redirectUris",
+                                            "code": "missingfield",
+                                            "detail": "Field \"redirectUris\" is missing"
                                         },
                                         {
-                                            "field": "scopes.1",
+                                            "pointer": "#/scopes/1",
                                             "code": "invalidscope",
-                                            "message": "core_user:user:everything is not a registered scope."
+                                            "detail": "core_user:user:everything is not a registered scope."
                                         }
                                     ]
                                 }
@@ -1921,15 +1863,88 @@
                                 "description": "Creating a client rejects any `id`. Updating a client rejects an `id` that differs from the client's current one.",
                                 "value": {
                                     "type": "about:blank",
-                                    "title": "Unprocessable Content",
+                                    "title": "Unprocessable Entity",
                                     "status": 422,
-                                    "code": "validationerror",
-                                    "detail": "Some fields are invalid.",
-                                    "details": [
+                                    "detail": "The request contains invalid values.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42",
+                                    "message": "The request contains invalid values.",
+                                    "errorcode": "unprocessableentity",
+                                    "errors": [
                                         {
-                                            "field": "id",
+                                            "pointer": "#/id",
                                             "code": "readonlyfield",
-                                            "message": "The id is assigned by the server and cannot be set or changed."
+                                            "detail": "Field \"id\" is read-only and cannot be changed"
+                                        }
+                                    ]
+                                }
+                            },
+                            "malformedJson": {
+                                "summary": "The request body is not valid JSON",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Unprocessable Entity",
+                                    "status": 422,
+                                    "detail": "The request contains invalid values.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients",
+                                    "message": "The request contains invalid values.",
+                                    "errorcode": "unprocessableentity",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "malformedjson",
+                                            "detail": "The request body is not valid JSON"
+                                        }
+                                    ]
+                                }
+                            },
+                            "noFields": {
+                                "summary": "An update with no fields",
+                                "description": "Updating a client with an empty object, `{}`.",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Unprocessable Entity",
+                                    "status": 422,
+                                    "detail": "The request contains invalid values.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42",
+                                    "message": "The request contains invalid values.",
+                                    "errorcode": "unprocessableentity",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "nofields",
+                                            "detail": "The request must include at least one field"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "ClientLocked": {
+                "description": "`locktimeout`: another change to the client is in progress. Nothing was changed, and the request can be retried.",
+                "content": {
+                    "application/problem+json": {
+                        "schema": {
+                            "$ref": "#/components/schemas/ClientConflictProblem"
+                        },
+                        "examples": {
+                            "lockTimeout": {
+                                "summary": "Another change to the client is in progress",
+                                "description": "Nothing was changed. The request can be retried.",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "locktimeout",
+                                            "detail": "The operation timed out while waiting for a lock."
                                         }
                                     ]
                                 }
@@ -1939,7 +1954,7 @@
                 }
             },
             "ClientNotDisabled": {
-                "description": "The client is active. Disable it before deleting it. Nothing is deleted.",
+                "description": "Nothing was deleted. `clientnotdisabled`: the client is active; disable it before deleting it. `locktimeout`: another change to the client is in progress; the request can be retried.",
                 "content": {
                     "application/problem+json": {
                         "schema": {
@@ -1952,8 +1967,37 @@
                                     "type": "about:blank",
                                     "title": "Conflict",
                                     "status": 409,
-                                    "code": "clientnotdisabled",
-                                    "detail": "The OAuth 2 client must be disabled before it can be permanently deleted."
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "clientnotdisabled",
+                                            "detail": "The OAuth 2 client must be disabled before it can be permanently deleted."
+                                        }
+                                    ]
+                                }
+                            },
+                            "lockTimeout": {
+                                "summary": "Another change to the client is in progress",
+                                "description": "Nothing was changed. The request can be retried.",
+                                "value": {
+                                    "type": "about:blank",
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "locktimeout",
+                                            "detail": "The operation timed out while waiting for a lock."
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -1961,7 +2005,7 @@
                 }
             },
             "SecretNotIssued": {
-                "description": "No secret was created. `clientdisabled`: the client is disabled; reactivate it first. `clientnotconfidential`: the client is public. `secretlimitreached`: the client already has two active secrets; revoke one first.",
+                "description": "No secret was created. `clientdisabled`: the client is disabled; reactivate it first. `clientnotconfidential`: the client is public. `secretlimitreached`: the client already has two active secrets; revoke one first. `locktimeout`: another change to the client is in progress; the request can be retried.",
                 "content": {
                     "application/problem+json": {
                         "schema": {
@@ -1974,8 +2018,17 @@
                                     "type": "about:blank",
                                     "title": "Conflict",
                                     "status": 409,
-                                    "code": "clientdisabled",
-                                    "detail": "The OAuth 2 client is disabled, so it cannot be issued a secret. Reactivate it first."
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42/secrets",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "clientdisabled",
+                                            "detail": "The OAuth 2 client is disabled, so it cannot be issued a secret. Reactivate it first."
+                                        }
+                                    ]
                                 }
                             },
                             "clientNotConfidential": {
@@ -1984,8 +2037,17 @@
                                     "type": "about:blank",
                                     "title": "Conflict",
                                     "status": 409,
-                                    "code": "clientnotconfidential",
-                                    "detail": "The OAuth 2 client is a public client, so it cannot be issued a secret."
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42/secrets",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "clientnotconfidential",
+                                            "detail": "The OAuth 2 client is a public client, so it cannot be issued a secret."
+                                        }
+                                    ]
                                 }
                             },
                             "secretLimitReached": {
@@ -1994,41 +2056,37 @@
                                     "type": "about:blank",
                                     "title": "Conflict",
                                     "status": 409,
-                                    "code": "secretlimitreached",
-                                    "detail": "This OAuth 2 client already has the maximum of 2 active secrets. Revoke one of them before generating another."
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42/secrets",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "secretlimitreached",
+                                            "detail": "This OAuth 2 client already has the maximum of 2 active secrets. Revoke one of them before generating another."
+                                        }
+                                    ]
                                 }
-                            }
-                        }
-                    }
-                }
-            },
-            "ResourceBusy": {
-                "description": "The client is temporarily busy. Nothing was changed. Retry after the `Retry-After` interval.",
-                "headers": {
-                    "Retry-After": {
-                        "required": true,
-                        "description": "Seconds before another request should be attempted.",
-                        "schema": {
-                            "type": "integer",
-                            "minimum": 1
-                        },
-                        "example": 2
-                    }
-                },
-                "content": {
-                    "application/problem+json": {
-                        "schema": {
-                            "$ref": "#/components/schemas/ResourceBusyProblem"
-                        },
-                        "examples": {
-                            "resourceBusy": {
-                                "summary": "The client is temporarily busy",
+                            },
+                            "lockTimeout": {
+                                "summary": "Another change to the client is in progress",
+                                "description": "Nothing was changed. The request can be retried.",
                                 "value": {
                                     "type": "about:blank",
-                                    "title": "Service Unavailable",
-                                    "status": 503,
-                                    "code": "resourcebusy",
-                                    "detail": "This OAuth2 client is temporarily busy. Nothing was changed. Try again shortly."
+                                    "title": "Conflict",
+                                    "status": 409,
+                                    "detail": "The request conflicts with an existing record.",
+                                    "instance": "/api/rest/v2/admin/oauth2/server/clients/42/secrets",
+                                    "message": "The request conflicts with an existing record.",
+                                    "errorcode": "conflict",
+                                    "errors": [
+                                        {
+                                            "pointer": "#/",
+                                            "code": "locktimeout",
+                                            "detail": "The operation timed out while waiting for a lock."
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -2041,7 +2099,7 @@
                 "name": "clientId",
                 "in": "path",
                 "required": true,
-                "description": "The client, as either its numeric id, for example `54`, or `identifier:` followed by its 32-character `clientIdentifier`.",
+                "description": "The client, as either its numeric id, for example `54`, or `identifier:` followed by its 32-character `clientIdentifier`. A value in any other form returns `404`.",
                 "schema": {
                     "type": "string",
                     "pattern": "^([1-9][0-9]*|identifier:[0-9a-f]{32})$"
@@ -2059,7 +2117,7 @@
                 "name": "secretId",
                 "in": "path",
                 "required": true,
-                "description": "The secret's numeric id. It must belong to the client in the path.",
+                "description": "The secret's numeric id. It must belong to the client in the path. A value that is not a positive integer returns `404`.",
                 "schema": {
                     "type": "integer",
                     "minimum": 1
