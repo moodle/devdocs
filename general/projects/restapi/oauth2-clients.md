@@ -8,7 +8,7 @@ tags:
 
 import { ProjectSummary } from '@site/src';
 
-{/* <!-- cspell:ignore restapi clientdisabled lastaccessed secretid includeinactive incompatibleoptions wwwroot --> */}
+{/* <!-- cspell:ignore restapi clientdisabled lastaccessed locktimeout secretid includeinactive wwwroot --> */}
 
 <ProjectSummary
     projectName={["restapi", "oauth2-clients"]}
@@ -46,7 +46,7 @@ Each 5.3 route required both `core_admin:config:read` and `core_admin:config:wri
 
 - The response is `{items, pagination, secrets}`. `items` and `pagination` are the new contract, and `page` and `pageSize` apply only to them.
 - `secrets` is an object keyed by secret id, with the 5.3 field names and Unix timestamps, kept for existing callers. It is always the full, unpaged list, filtered by the inactive flag. It is deprecated.
-- The query parameter is `includeInactive`. The 5.3 name, `includeinactive`, is kept as a deprecated alias. Sending both with different values returns `422` with `incompatibleoptions`.
+- The query parameter is `includeInactive`. The 5.3 name, `includeinactive`, is kept as a deprecated alias. Send only one of them: sending both with different values returns `400`.
 
 `secrets` and `includeinactive` are deprecated in favour of `items`, `pagination` and `includeInactive`, and will be removed in the next major version.
 
@@ -56,6 +56,9 @@ See [List client secrets](./oauth2-clients/openapi/list-client-secrets.api.mdx) 
 
 ## Behaviour
 
+- A `422` or `409` response lists its problems in `errors`. Each entry has a `pointer`, a `code` and a `detail`. `pointer` is a JSON Pointer to the request property, such as `#/redirectUris/1`, or `#/` for the whole request. The codes named on this page are the ones in `errors`; there is no top-level `code`.
+- Request bodies are validated in two stages: the router's schema checks, then the business rules. A `422` lists every error found at the stage that failed. Some scalar values are converted instead of rejected with `invalidvalue`, such as the number `123` for a string.
+- A malformed `clientId` or `secretId` returns `404`, the same as an unknown one.
 - Clients are always owned by the system context. Clients owned by individual users are deferred.
 - Disabling a client has two separate effects:
   - Tokens: its access tokens, refresh tokens and authorisation codes are revoked permanently. Reactivating the client does not restore them, so users must authorise it again.
@@ -68,5 +71,5 @@ See [List client secrets](./oauth2-clients/openapi/list-client-secrets.api.mdx) 
 - Revoking a secret does not revoke the tokens obtained with it.
 - `PATCH` and `DELETE` on a client accept `If-Match`, compared using strong comparison. A tag that does not match an existing client's current ETag returns `412`, and nothing is changed or revoked. If two requests that would each change the client send the same `If-Match`, exactly one succeeds and the other returns `412`, or `404` if a deletion succeeded first. An update that changes nothing keeps the ETag, so another request with the same tag can still succeed. Requests without `If-Match` are unconditional: the last write wins.
 - The client's `ETag` changes only when its configuration changes, including its `status`. `lastAccessedAt` and `modifiedAt` do not affect it, so after a `304` the `lastAccessedAt` you already hold may be out of date.
-- `PATCH` and `DELETE` on a client, and creating a secret, return `503` with code `resourcebusy` if the client is temporarily busy. Nothing is changed. Retry after the interval in the `Retry-After` header.
+- `PATCH` and `DELETE` on a client, and creating a secret, return `409` with code `locktimeout` if another change to the client is still in progress. Nothing was changed, and the request can be retried.
 - `lastAccessedAt` is updated on a best-effort basis, so it can lag behind the most recent token issue.
